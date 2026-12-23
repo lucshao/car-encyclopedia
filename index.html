@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#70c5f4" />
+<meta name="application-name" content="汽車圖鑑" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="汽車圖鑑" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="assets/app-icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon-192.png" />
+<title>汽車圖鑑</title>
+<style>
+  :root{
+    --bg:#eceef1; --panel:#ffffff; --ink:#171a20; --muted:#5d6470; --line:#d7dbe1;
+    --japan:#c8102e; --europe:#1756a9; --other:#0c7a5c; --accent:#c8102e;
+    --shadow:0 1px 2px rgba(20,24,32,.08),0 6px 18px rgba(20,24,32,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#101216; --panel:#1b1e24; --ink:#f2f3f5; --muted:#a7adb8; --line:#2c3038;
+      --japan:#ff5a6e; --europe:#6aa6e8; --other:#3ec79b; --accent:#ff5a6e;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 22px rgba(0,0,0,.35); }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",system-ui,-apple-system,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:2.25rem}
+  img{display:block}
+  .wrap{max-width:1080px;margin:0 auto;padding:14px 14px 34px}
+  .home{max-width:920px;margin:0 auto}
+  .tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 14px}
+  .tab{background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow);
+    padding:9px 4px;font-weight:800;font-size:15.5px;color:var(--muted);min-height:44px;
+    transition:transform .12s ease,color .12s ease,background .12s ease}
+  .tab .n{font-size:12px;font-weight:700;opacity:.75;margin-left:4px;font-variant-numeric:tabular-nums}
+  .tab:active{transform:scale(.97)}
+  .tab.on{color:#fff;border-color:transparent}
+  .tab.on[data-page="0"]{background:var(--europe)}
+  .tab.on[data-page="1"]{background:linear-gradient(90deg,var(--japan) 50%,var(--other) 50%)}
+  .pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -4px}
+  .pager::-webkit-scrollbar{display:none}
+  section.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:2px 4px 10px;min-width:0}
+  .region-head{display:flex;align-items:baseline;gap:10px;margin:0 2px 10px}
+  .region-head .bar{width:26px;height:5px;border-radius:3px;align-self:center;flex:none}
+  .region-head h2{font-size:21px;margin:0;letter-spacing:.02em;white-space:nowrap}
+  .region-head .en{color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+  .region-head .order{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+  @media (max-width:560px){ .region-head .en,.region-head .order{display:none}
+    .tab{font-size:14px;padding-left:2px;padding-right:2px;white-space:nowrap} }
+  .brand-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media (min-width:640px){ .brand-grid{gap:14px} }
+  .brand-btn{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);padding:10px 3px 9px;display:flex;flex-direction:column;align-items:center;gap:5px;
+    min-height:116px;min-width:0;transition:transform .12s ease,border-color .12s ease}
+  .brand-btn:active{transform:scale(.97)}
+  @media (hover:hover){ .brand-btn:hover{transform:translateY(-2px)} }
+  .brand-btn .rank{position:absolute;top:6px;left:8px;font-size:11px;font-weight:700;color:#9aa1ac;font-variant-numeric:tabular-nums}
+  .brand-btn .logo-box{height:50px;width:100%;display:flex;align-items:center;justify-content:center}
+  .brand-btn .logo-box img{max-height:50px;max-width:92%;object-fit:contain}
+  .brand-btn .bname{color:#171a20;font-weight:800;font-size:16px;line-height:1.15;text-align:center;white-space:nowrap}
+  .brand-btn .bsub{color:var(--rc,#1756a9);font-weight:800;font-size:14px;line-height:1.2;text-align:center;
+    white-space:nowrap;letter-spacing:.01em}
+  .brand-btn .bsub.long{font-size:11.5px;letter-spacing:0}
+  @media (min-width:640px){
+    .brand-btn{min-height:150px;padding:16px 8px 13px}
+    .brand-btn .logo-box{height:68px}
+    .brand-btn .logo-box img{max-height:68px}
+    .brand-btn .bname{font-size:19px}
+    .brand-btn .bsub{font-size:17px}
+    .brand-btn .bsub.long{font-size:14px}
+  }
+  /* sub pages */
+  /* brand model list: back bar + brand bar stay pinned while models scroll under */
+  .brand-sticky{position:-webkit-sticky;position:sticky;top:0;z-index:30;background:var(--bg);
+    margin:-14px -14px 0;padding:10px 14px 4px}
+  .brand-sticky .topbar{margin-bottom:10px}
+  .brand-sticky .brand-hero{margin-bottom:12px}
+  .topbar{display:flex;align-items:center;gap:10px;margin:0 0 16px;flex-wrap:wrap}
+  .back{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:8px 16px 8px 12px;font-weight:700;font-size:15px;box-shadow:var(--shadow);min-height:42px}
+  .back:active{transform:scale(.97)}
+  .brand-hero{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--line);
+    border-radius:18px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:16px}
+  .brand-hero .logo-box{height:72px;flex:0 1 auto;display:flex;align-items:center;justify-content:center}
+  .brand-hero .logo-box img{max-height:72px;max-width:min(170px,40vw);object-fit:contain}
+  .brand-hero h2{margin:0;color:#171a20;font-size:clamp(20px,5.5vw,26px);line-height:1.2}
+  .brand-hero .meta{color:#6b7280;font-size:14px;margin-top:4px}
+  .model-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media (min-width:760px){ .model-grid{grid-template-columns:repeat(4,1fr);gap:16px} }
+  .model-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    box-shadow:var(--shadow);padding:0;text-align:left;transition:transform .12s ease}
+  .model-card:active{transform:scale(.98)}
+  @media (hover:hover){ .model-card:hover{transform:translateY(-2px)} }
+  .model-card .ph{display:block;aspect-ratio:4/3;background:#dfe3e8;overflow:hidden}
+  .model-card .ph img{width:100%;height:100%;object-fit:cover}
+  .model-card .info{padding:11px 13px 13px}
+  .model-card .mname{font-weight:800;font-size:17px;line-height:1.25}
+  .model-card .mtype{color:var(--muted);font-size:13px;margin-top:3px}
+  .detail-head{margin:0 2px 14px}
+  .detail-head h2{margin:0;font-size:30px;line-height:1.15}
+  .detail-head .meta{color:var(--muted);font-size:15px;margin-top:5px}
+  .chip{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:2px 11px;font-size:13px;font-weight:700;margin-left:8px;vertical-align:2px}
+  .photos{display:grid;grid-template-columns:1fr;gap:16px}
+  @media (min-width:760px){ .photos{grid-template-columns:1fr 1fr} }
+  figure.photo{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    overflow:hidden;box-shadow:var(--shadow)}
+  figure.photo .ph{aspect-ratio:4/3;background:#dfe3e8}
+  figure.photo .ph img{width:100%;height:100%;object-fit:cover}
+  figure.photo .ph.no-int{display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:20px;color:var(--muted);font-size:15px;line-height:1.7}
+  figure.photo figcaption{display:flex;align-items:center;gap:8px;padding:12px 15px;font-weight:800;font-size:16px}
+  figure.photo figcaption .src{margin-left:auto;font-weight:400;font-size:12px;color:var(--muted);
+    text-decoration:none;padding:8px 2px}
+  img[data-pack]{opacity:0;transition:opacity .18s ease}
+  img[data-pack].ready{opacity:1}
+  .hidden{display:none!important}
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important} .pager{scroll-behavior:auto} }
+</style>
+</head>
+<body>
+<main class="wrap" id="app"></main>
+<script>
+var DATA = [{"id":"japan","zh":"日本車","en":"Japan","brands":[{"id":"toyota","main":"豐田","sub":"Toyota","en":"Toyota","country":"日本","logo":"assets/logo-toyota.png","models":[{"id":"corolla","name":"Corolla","type":"房車","ext":"corolla-ext","int":"corolla-int","extSrc":"https://www.carswp.com/toyota-corolla-za-spec-2014-pictures-417892-800x600.htm","intSrc":"https://cardog.app/research/toyota/corolla/2014"},{"id":"camry","name":"Camry","type":"中大型房車","ext":"camry-ext","int":"camry-int","extSrc":"https://getrentacar.com/en-US//5033118","intSrc":"https://www.roadkill.com/cars/toyota/camry/2014/photos/"},{"id":"rav4","name":"RAV4","type":"休旅車","ext":"rav4-ext","int":"rav4-int","extSrc":"https://autocart.biz/toyota-rav4/","intSrc":"https://www.kolesa.ru/test-drive/toyota-rav4-2-0-fwd-uravnenie-so-mnogimi-izvestnymi-2014-12-03"},{"id":"land-cruiser","name":"Land Cruiser","type":"大型越野休旅","ext":"land-cruiser-ext","int":"land-cruiser-int","extSrc":"https://auto.pub/toyota-investeerib-uberisse-pool-miljardit-dollarit/","intSrc":"https://www.alvolante.it/news/atoyota_land_cruiser-602091044"},{"id":"yaris","name":"Yaris","type":"掀背小車","ext":"yaris-ext","int":"yaris-int","extSrc":"https://hansandersmolin.se/wp-keys.php?ID=Hu88848283&g=022","intSrc":"https://interior.pshk.edu.pl/all/toyota-ia-2017-interior.html"},{"id":"prius","name":"Prius","type":"油電掀背","ext":"prius-ext","int":"prius-int","extSrc":"https://www.carswp.com/images-toyota-prius-plug-in-hybrid-us-spec-zvw35-2011-199536-1024x768.htm","intSrc":"https://www.log.com.tr/toyota-yeni-nesil-hibrit-priusu-gorucuye-cikardi-video"},{"id":"crown","name":"Crown","type":"豪華房車","ext":"crown-ext","int":"crown-int","extSrc":"https://bestcarweb.jp/news/90505?prd=2","intSrc":"https://www.insidehook.com/reviews/toyota-crown-review-hybrid-sedan"},{"id":"corolla-cross","name":"Corolla Cross","type":"小型休旅","ext":"corolla-cross-ext","int":"corolla-cross-int","extSrc":"","intSrc":"https://www.autoguide.com/auto/manufacturers/toyota/2026-toyota-corolla-cross-first-drive-review-playing-it-safe-44625664"},{"id":"c-hr","name":"C-HR","type":"小型休旅","ext":"c-hr-ext","int":"c-hr-int","extSrc":"https://hdpic.club/4339-tojota-s-nr-60-foto.html","intSrc":"https://www.chemm.com/newsDetail?article_id=21230"},{"id":"highlander","name":"Highlander","type":"七人座休旅","ext":"highlander-ext","int":"highlander-int","extSrc":"https://mungart.com/search/2019%20Toyota%20Highlander","intSrc":"https://www.carscoops.com/2019/04/see-how-the-2020-kia-telluride-stacks-up-to-the-competition/"},{"id":"4runner","name":"4Runner","type":"越野休旅","ext":"4runner-ext","int":"4runner-int","extSrc":"https://ffclub.ru/topic/61256/jump_1830/","intSrc":""},{"id":"fortuner","name":"Fortuner","type":"休旅車","ext":"fortuner-ext","int":"fortuner-int","extSrc":"https://www.car250.com/toyota-fortuner-mhev.html","intSrc":"https://car-rental.ph/product/toyota-fortuner-v-2020-at/"},{"id":"hilux","name":"Hilux","type":"皮卡","ext":"hilux-ext","int":"hilux-int","extSrc":"https://carbikegpt.com/cars/maruti-suzuki/swift/zxi-amt","intSrc":"https://hasjrat-toyota.co.id/hilux-d-cab-g-type-overview/"},{"id":"tacoma","name":"Tacoma","type":"皮卡","ext":"tacoma-ext","int":"tacoma-int","extSrc":"https://www.ranger5g.com/forum/threads/what-did-you-do-with-your-ranger-today.8810/post-539201","intSrc":"https://waluhlecisukun.web.app/gallery/ford-flex-side-mirror-loose.html"},{"id":"tundra","name":"Tundra","type":"大型皮卡","ext":"tundra-ext","int":"tundra-int","extSrc":"https://www.thecarconnection.com/pictures/1094369_2014-toyota-tundra-recalled-for-airbag-flaw_gallery-1","intSrc":""},{"id":"sienna","name":"Sienna","type":"七人座廂型車","ext":"sienna-ext","int":"sienna-int","extSrc":"https://www.guideautoweb.com/en/galleries/43857/2017-toyota-sienna-family-first/","intSrc":"https://www.hotrod.com/cars/toyota/sienna/2020/photos"},{"id":"alphard","name":"Alphard","type":"豪華廂型車","ext":"alphard-ext","int":"alphard-int","extSrc":"https://dzidocia.ru/japoniya/remont-tojota-alfard","intSrc":"https://www.carmall24.com/en-CN/pages/Usedcars/UsedDetails/Toyota/Alphard/2022_Dual-Engine_2_5L_Four-Wheel_Drive_Executive_Premium_Taiwan_Version_Euro-spec/1438555"},{"id":"gr86","name":"GR86","type":"跑車","ext":"gr86-ext","int":"gr86-int","extSrc":"","intSrc":""},{"id":"supra","name":"Supra","type":"跑車","ext":"supra-ext","int":"supra-int","extSrc":"https://theinterface.uk/blog-posts/toyota-launches-new-entry-level-version-of-the-gr-supra-in-the-uk","intSrc":"https://wearemotordriven.com/the-median/inside-lane/supra-is-back-with-starting-msrp-of-49990/"},{"id":"bz4x","name":"bZ4X","type":"電動休旅","ext":"bz4x-ext","int":"bz4x-int","extSrc":"","intSrc":"https://shiftdelete.net/toyota-bz4x-ozellikleri?amp=1"}]},{"id":"honda","main":"本田","sub":"Honda","en":"Honda","country":"日本","logo":"assets/logo-honda.png","models":[{"id":"civic","name":"Civic","type":"房車／掀背","ext":"civic-ext","int":"civic-int","extSrc":"","intSrc":"https://www.conceptcarz.com/view/photo/977162,22204/2013-honda-civic_photo.aspx"},{"id":"accord","name":"Accord","type":"中大型房車","ext":"accord-ext","int":"accord-int","extSrc":"https://auto123channel.com/2023/04/14/honda-accord-turbo-used-d-segment-recommend-details/","intSrc":"https://www.test.guideautoweb.com/en/galleries/18398/2013-honda-accord-all-new-and-all-good/?im=9"},{"id":"cr-v","name":"CR-V","type":"休旅車","ext":"cr-v-ext","int":"cr-v-int","extSrc":"","intSrc":"https://post76.hk/forum.php?mod=viewthread&tid=258415&simpletype=no"},{"id":"hr-v","name":"HR-V","type":"小型休旅","ext":"hr-v-ext","int":"hr-v-int","extSrc":"https://hondanews.com/en-US/honda-automobiles/releases/release-8c43705a1b964cdd9384b157f78ca4dc/photos/15","intSrc":"https://autopro.com.vn/honda-hr-v-nang-cap-nhe-truoc-khi-ve-viet-nam-2018063015553575.chn"},{"id":"fit","name":"Fit","type":"掀背小車","ext":"fit-ext","int":"fit-int","extSrc":"","intSrc":"https://www.motortrend.com/news/june-subcompact-sales-ford-fiesta-on-top-smart-outsells-yaris-383527/photos"},{"id":"city","name":"City","type":"小型房車","ext":"city-ext","int":"city-int","extSrc":"https://garagem360.com.br/honda-city-2021/?utm=&utm=","intSrc":"https://hondacleber.com/honda/city/"},{"id":"odyssey","name":"Odyssey","type":"七人座廂型車","ext":"odyssey-ext","int":"odyssey-int","extSrc":"https://carbuzz.com/cars/honda/odyssey/2021/photos-exterior/","intSrc":"https://www.motortrend.com/features/honda-odyssey-photo-gallery/photos"},{"id":"pilot","name":"Pilot","type":"七人座休旅","ext":"pilot-ext","int":"pilot-int","extSrc":"https://rpmweb.ca/actualites-et-chroniques/actualites/rappels/pres-de-30-000-honda-et-acura-rappelees-au-canada","intSrc":"https://kerjobaktiblog.blogspot.com/2020/06/get-nissan-pathfinder-interior-2016.html"},{"id":"passport","name":"Passport","type":"休旅車","ext":"passport-ext","int":"passport-int","extSrc":"https://www.carparts.com/blog/how-does-the-honda-passports-fuel-door-latch-plus-other-faqs/","intSrc":"https://shortify.news/Road_%26_Track/feds-probe-13m-honda-vehicles-over-start-stop-failures/tl-dr"},{"id":"ridgeline","name":"Ridgeline","type":"皮卡","ext":"ridgeline-ext","int":"ridgeline-int","extSrc":"","intSrc":"https://www.hondacarsofmckinney.com/honda/honda-ridgeline.htm"},{"id":"zr-v","name":"ZR-V","type":"休旅車","ext":"zr-v-ext","int":"zr-v-int","extSrc":"https://myandroid.co.id/V-Official-Reveal-2024-Sporty-SUV-Hybrid-9938983.html","intSrc":"https://www.autotrader.co.uk/content/car-reviews/honda-zr-v-review-2023"},{"id":"wr-v","name":"WR-V","type":"小型休旅","ext":"wr-v-ext","int":"wr-v-int","extSrc":"https://www.cortes.americancut.com.br/ppf/honda/zrv","intSrc":"https://motorshow.com.br/avaliacao-1-200-km-de-honda-wr-v"},{"id":"prelude","name":"Prelude","type":"跑車","ext":"prelude-ext","int":"prelude-int","extSrc":"https://hondatrading.ro/v/noul-prelude/","intSrc":"https://www.autoblog.com/news/are-you-willing-to-pay-63000-for-a-honda-prelude-some-dealers-think-so"}]},{"id":"nissan","main":"日產","sub":"Nissan","en":"Nissan","country":"日本","logo":"assets/logo-nissan.png","models":[{"id":"sentra","name":"Sentra","type":"房車","ext":"sentra-ext","int":"sentra-int","extSrc":"https://www.nissangdl.mx/sentra","intSrc":"https://www.test.guideautoweb.com/galeries/42250/nissan-sentra-sr-turbo-2017-plus-de-muscle-un-peu-plus-de-plaisir/?im=7"},{"id":"altima","name":"Altima","type":"中大型房車","ext":"altima-ext","int":"altima-int","extSrc":"https://autonerveonline.com/2019/05/10/nissan-altima/","intSrc":"https://www.conceptcarz.com/view/photo/856981,21245/2013-nissan-altima_photo.aspx"},{"id":"x-trail","name":"X-Trail","type":"休旅車","ext":"x-trail-ext","int":"x-trail-int","extSrc":"https://www.cardekho.com/Nissan/Nissan_X-Trail/pictures?amp=1","intSrc":"https://europe.nissannews.com:443/en-GB/photos/photo-426162027-nissan-x-trail-20-litre-diesel"},{"id":"gt-r","name":"GT-R","type":"跑車","ext":"gt-r-ext","int":"gt-r-int","extSrc":"https://www.drivespark.com/photos/nissan-gt-r-images-866/","intSrc":""},{"id":"versa","name":"Versa","type":"小型房車","ext":"versa-ext","int":"versa-int","extSrc":"https://nissanroguealtima.web.app/quando-chega-o-novo-nissan-versa.html","intSrc":"https://carwheels.netlify.app/nissan-versa-2012-interior/"},{"id":"kicks","name":"Kicks","type":"小型休旅","ext":"kicks-ext","int":"kicks-int","extSrc":"https://www.carscoops.com/2024/03/2025-nissan-kicks-back-with-tougher-looks-more-power-and-awd-option/","intSrc":"https://www.carscoops.com/2024/09/were-driving-the-2025-nissan-kicks-what-do-you-want-to-know-about-it/"},{"id":"juke","name":"Juke","type":"小型休旅","ext":"juke-ext","int":"juke-int","extSrc":"","intSrc":"https://ftp.larevueautomobile.com/cote-gratuite/nissan-juke-1-6-16v-cvt-20935-2013"},{"id":"qashqai","name":"Qashqai","type":"休旅車","ext":"qashqai-ext","int":"qashqai-int","extSrc":"","intSrc":""},{"id":"murano","name":"Murano","type":"休旅車","ext":"murano-ext","int":"murano-int","extSrc":"https://www.lot.net/result?search=boulder+gray+pearl+2024+nissan+murano+in+cookeville+tennessee","intSrc":"https://www.guideautoweb.com/en/galleries/80910/2026-nissan-murano-returns-to-canada-with-a-single-model-higher-price/?im=2"},{"id":"pathfinder","name":"Pathfinder","type":"七人座休旅","ext":"pathfinder-ext","int":"pathfinder-int","extSrc":"https://www.nissanusa.com/vehicles/crossovers-suvs/pathfinder/gallery/exterior.html","intSrc":"https://freedailyworksheet.com/nissan-pathfinder-cost-2023-colors"},{"id":"patrol","name":"Patrol","type":"大型越野休旅","ext":"patrol-ext","int":"patrol-int","extSrc":"https://www.morleynissan.com.au/nissan-new-patrol-page","intSrc":""},{"id":"frontier","name":"Frontier","type":"皮卡","ext":"frontier-ext","int":"frontier-int","extSrc":"https://www.nissanusa.com/vehicles/trucks/2026-frontier/gallery/exterior.html","intSrc":"https://www.MOTORTREND.com/reviews/2020-nissan-frontier-test-drive/photos"},{"id":"navara","name":"Navara","type":"皮卡","ext":"navara-ext","int":"navara-int","extSrc":"https://ifdesign.com/ja/winner-ranking/project/np300-navarafrontier/171732","intSrc":"https://drive.com.au/news/2019-nissan-navara-series-4-pricing-and-specs-2/"},{"id":"z","name":"Z","type":"跑車","ext":"z-ext","int":"z-int","extSrc":"https://uncrate.com/cn/article/2023-nissan-z-coupe/","intSrc":"http://www.conceptcarz.com/view/photo/1095183,23074/2009-Nissan-370Z.aspx"},{"id":"leaf","name":"Leaf","type":"電動掀背","ext":"leaf-ext","int":"leaf-int","extSrc":"https://www.motortrend.com/cars/nissan/leaf/2024/photos","intSrc":"https://ftp.larevueautomobile.com/fiche-technique-auto/Caracteristique-Nissan_Leaf_19620.2017"},{"id":"ariya","name":"Ariya","type":"電動休旅","ext":"ariya-ext","int":"ariya-int","extSrc":"https://www.ambestenbuechner.de/news/nissan-ariya-facelift-2026","intSrc":"https://www.conceptcarz.com/view/photo/3157984,32372/2023-nissan-ariya_photo.aspx"}]},{"id":"suzuki","main":"鈴木","sub":"Suzuki","en":"Suzuki","country":"日本","logo":"assets/logo-suzuki.png","models":[{"id":"swift","name":"Swift","type":"掀背小車","ext":"swift-ext","int":"swift-int","extSrc":"https://hotcore.info/babki/New-Suzuki-Swift-2017.htm","intSrc":""},{"id":"jimny","name":"Jimny","type":"小型越野車","ext":"jimny-ext","int":"jimny-int","extSrc":"https://www.santodomingomotors.com.do/producto/suzuki/jimny/","intSrc":"https://www.autodeal.com.ph/articles/car-reviews/2019-suzuki-jimny-interior-cargo-space-review"},{"id":"vitara","name":"Vitara","type":"小型休旅","ext":"vitara-ext","int":"vitara-int","extSrc":"https://anodkatod.ru/novaya/suzuki/vitara/","intSrc":"https://www.kolesa.ru/news/skidki-na-suzuki-vitara-dejstvujut-do-serediny-janvarja-2016-goda-2015-12-02"},{"id":"wagon-r","name":"Wagon R","type":"輕型小車","ext":"wagon-r-ext","int":"wagon-r-int","extSrc":"https://www.carswp.com/suzuki-wagon-r-fx-mh23s-2008-images-44774-1024x768.htm","intSrc":"https://autokopen.autocoach.nl/kenteken/75PGLV/fotos"},{"id":"alto","name":"Alto","type":"都會小車","ext":"alto-ext","int":"alto-int","extSrc":"https://www.usedcarreview.co.za/buying-used-cars-for-less-than-r100000/","intSrc":""},{"id":"baleno","name":"Baleno","type":"掀背車","ext":"baleno-ext","int":"baleno-int","extSrc":"https://bestcarimages.com/engineering-efficiency-how-suzuki-masters-lightweight-vehicle-design-without-sacrificing-safety/","intSrc":"http://www.autoblog.com.uy/2016/07/lanzamiento-suzuki-baleno.html?m=0"},{"id":"ignis","name":"Ignis","type":"小型休旅","ext":"ignis-ext","int":"ignis-int","extSrc":"","intSrc":""},{"id":"fronx","name":"Fronx","type":"小型休旅","ext":"fronx-ext","int":"fronx-int","extSrc":"","intSrc":"https://autoanalitica.com.mx/pruebas-y-comparativas/comparativa/analisis-de-segmento-suvs-por-menos-de-500-mil-pesos-nissan-kait-2026-contra-todos-sus-rivales/"},{"id":"s-cross","name":"S-Cross","type":"休旅車","ext":"s-cross-ext","int":"s-cross-int","extSrc":"https://www.completecar.ie/car-news/article/11324/Suzuki-shows-off-new-S-Cross-SUV","intSrc":"https://rideiq.nl/cars/suzuki-s-cross-gv0rkjz3"},{"id":"grand-vitara","name":"Grand Vitara","type":"休旅車","ext":"grand-vitara-ext","int":"grand-vitara-int","extSrc":"https://www.exdev.autotrader.co.za/cars/news-and-advice/buying-a-car/how-popular-is-the-suzuki-grand-vitara/13075","intSrc":"https://gonews.gr/suzuki/suzuki-vitara-s-cross-special-edition-times/"},{"id":"ertiga","name":"Ertiga","type":"七人座","ext":"ertiga-ext","int":"ertiga-int","extSrc":"https://suzukimobil-medan.blogspot.com/p/all-new-ertiga_7.html","intSrc":"https://wheels.ph/reviews/2023/10/20/49366/iconic-suzuki-ertiga-hybrid-made-even-better/"},{"id":"xl7","name":"XL7","type":"七人座休旅","ext":"xl7-ext","int":"xl7-int","extSrc":"https://xe.chotot.com/kinh-nghiem/so-sanh-xl7-va-veloz.html","intSrc":"https://royalauto.vn/san-pham/xl7-hybrid/"},{"id":"e-vitara","name":"e Vitara","type":"電動休旅","ext":"e-vitara-ext","int":"e-vitara-int","extSrc":"https://autorai.nl/autozoeker/suzuki/e-vitara","intSrc":"https://www.autoreview.nl/autotests/id/36339/suzuki-e-vitara-test-suzuki-neemt-entree-tot-de-ev-markt-heel-serieus"}]},{"id":"mazda","main":"馬自達","sub":"Mazda","en":"Mazda","country":"日本","logo":"assets/logo-mazda.png","models":[{"id":"mazda3","name":"Mazda3","type":"掀背／房車","ext":"mazda3-ext","int":"mazda3-int","extSrc":"https://mazdacar456.blogspot.com/2014/06/mazda-3-gs-2018-bleu.html","intSrc":"https://www.carswp.com/mazda3-hatchback-bl2-2011-13-pictures-307316"},{"id":"mazda6","name":"Mazda6","type":"中大型房車","ext":"mazda6-ext","int":"mazda6-int","extSrc":"https://www.cargurus.com/Cars/l-Used-2014-Mazda-MAZDA6-Fort-Lauderdale-c23848_L5217","intSrc":"https://mazdacar456.blogspot.com/2009/04/mazda-6-dashboard-lights.html"},{"id":"cx-5","name":"CX-5","type":"休旅車","ext":"cx-5-ext","int":"cx-5-int","extSrc":"https://autocart.biz/mazda-cx-5/","intSrc":"https://www.autohaus.de/mediathek/article-2019305"},{"id":"mx-5","name":"MX-5","type":"敞篷跑車","ext":"mx-5-ext","int":"mx-5-int","extSrc":"https://www.motorauthority.com/news/1117329_2019-mazda-mx-5-miata-more-power-higher-redline","intSrc":"https://auto123channel.com/2024/08/14/mazda-mx-5-used-convertible-sport-car-recommend/"},{"id":"mazda2","name":"Mazda2","type":"掀背小車","ext":"mazda2-ext","int":"mazda2-int","extSrc":"","intSrc":""},{"id":"cx-3","name":"CX-3","type":"小型休旅","ext":"cx-3-ext","int":"cx-3-int","extSrc":"","intSrc":"https://www.guideautoweb.com/en/makes/mazda/cx-3/2017/gallery/?im=5"},{"id":"cx-30","name":"CX-30","type":"休旅車","ext":"cx-30-ext","int":"cx-30-int","extSrc":"https://cmhmazda.co.za/new-car-mazda/mazda-cx-30/","intSrc":"https://www.siddillon.com/research-page/mazda-cx-30/interior/"},{"id":"cx-50","name":"CX-50","type":"休旅車","ext":"cx-50-ext","int":"cx-50-int","extSrc":"https://www.conceptcarz.com/monthly-sales/33749/mazda-cx-50.aspx","intSrc":"https://www.motorbiscuit.com/what-are-the-differences-the-cx-5-and-cx-50-theyrenot-the-same-suv/"},{"id":"cx-60","name":"CX-60","type":"休旅車","ext":"cx-60-ext","int":"cx-60-int","extSrc":"https://www.hotcars.com/what-to-expect-2024-mazda-cx-80/","intSrc":""},{"id":"cx-80","name":"CX-80","type":"七人座休旅","ext":"cx-80-ext","int":"cx-80-int","extSrc":"https://drivingenthusiast.com.au/2024/04/2025-mazda-cx-80-revealed-on-sale-in-australia-later-this-year/","intSrc":"https://www.wiondrive.com/photo/mazda-cx-80-photo-gallery-24195/"},{"id":"cx-90","name":"CX-90","type":"七人座休旅","ext":"cx-90-ext","int":"cx-90-int","extSrc":"https://clq.vn/threads/land-rover-khai-tu-discovery-sport.69/post-24","intSrc":"https://www.jeffhaasmazda.com/2024-mazda-cx-90-phev"},{"id":"bt-50","name":"BT-50","type":"皮卡","ext":"bt-50-ext","int":"bt-50-int","extSrc":"https://www.goauto.com.au/news/mazda/new-mazda-bt-50-in-showrooms-from-october/2020-08-18/83509.html","intSrc":"https://autofocus.com.ph/page.php?id=5691"}]},{"id":"subaru","main":"速霸陸","sub":"Subaru","en":"Subaru","country":"日本","logo":"assets/logo-subaru.png","models":[{"id":"impreza","name":"Impreza","type":"掀背／房車","ext":"impreza-ext","int":"impreza-int","extSrc":"https://www.guideautoweb.com/en/makes/subaru/impreza/2023/gallery/","intSrc":"https://www.motortrend.com/cars/subaru/impreza/2013/photos/"},{"id":"forester","name":"Forester","type":"休旅車","ext":"forester-ext","int":"forester-int","extSrc":"https://garagerepairbridget99.z13.web.core.windows.net/2019-subaru-forester-limited.html","intSrc":"https://www.test.guideautoweb.com/galeries/29250/"},{"id":"outback","name":"Outback","type":"跨界旅行車","ext":"outback-ext","int":"outback-int","extSrc":"https://accessparts.ru/foreign/resurs-subaru-autbek","intSrc":""},{"id":"wrx","name":"WRX","type":"性能房車","ext":"wrx-ext","int":"wrx-int","extSrc":"https://turo.com/cars2598717?utm_source=kargo_facebook","intSrc":"https://www.motortrend.com/reviews/is-luxury-worth-it-2020-subaru-wrx-sti-vs-2020-bmw-228i-gran-coupe/photos"},{"id":"crosstrek","name":"Crosstrek","type":"小型休旅","ext":"crosstrek-ext","int":"crosstrek-int","extSrc":"https://www.topspeed.com/tag/subaru-xv-crosstrek/reviews/","intSrc":"https://lifetimefcu.groovecar.com/research/2025/subaru/crosstrek/awd-limited-4dr-crossover/"},{"id":"ascent","name":"Ascent","type":"七人座休旅","ext":"ascent-ext","int":"ascent-int","extSrc":"https://subarukimson.com/subaru-ascent-2020-ruc-rich-ve-viet-nam-dau-ford-explorer-va-hyundai-palisade-gia-kho-duoi-2-ty-dong/","intSrc":"https://newsubaruusa.com/2027-subaru-ascent-specs/"},{"id":"brz","name":"BRZ","type":"跑車","ext":"brz-ext","int":"brz-int","extSrc":"https://m.subaru.ca/WebPage.aspx?WebSiteID=284&WebPageID=26347&Range=BRZ&ModelYear=2026","intSrc":""},{"id":"levorg","name":"Levorg","type":"旅行車","ext":"levorg-ext","int":"","extSrc":"https://paultan.org/2019/05/08/subaru-levorg-updated-in-japan-sti-sport-black-selection-advantage-line-special-edition-models/2019-subaru-levorg-update-japan-78/","intSrc":""},{"id":"solterra","name":"Solterra","type":"電動休旅","ext":"solterra-ext","int":"solterra-int","extSrc":"https://www.capitalone.com/cars/learn/finding-the-right-car/2024-subaru-solterra-review-and-test-drive/3433","intSrc":"https://www.cargurus.com/research/articles/2025-subaru-solterra-pricing-specs-release-date"}]},{"id":"lexus","main":"凌志","sub":"Lexus","en":"Lexus","country":"日本","logo":"assets/logo-lexus.png","models":[{"id":"es","name":"ES","type":"豪華房車","ext":"es-ext","int":"es-int","extSrc":"https://www.autodisk.nl/nieuws/lexus-es/","intSrc":"https://www.motortrend.com/news/toyota-regains-worldwide-sales-crown-in-2012-beats-gm-vw-321039/photos"},{"id":"nx","name":"NX","type":"豪華休旅","ext":"nx-ext","int":"nx-int","extSrc":"https://www.zigwheels.com/lexus-cars/nx/pictures/","intSrc":"http://unnamedproject.com/2025-lexus-nx-in-copper-crest"},{"id":"rx","name":"RX","type":"豪華休旅","ext":"rx-ext","int":"rx-int","extSrc":"","intSrc":"https://www.lexusofsmithtown.com/cc-2020-lexus-rx-350-lease-near-huntington-ny/"},{"id":"ls","name":"LS","type":"旗艦房車","ext":"ls-ext","int":"ls-int","extSrc":"https://www.guideautoweb.com/en/makes/lexus/ls/2020/gallery/","intSrc":"https://www.hotrod.com/cars/lexus/ls460/2007/photos"},{"id":"is","name":"IS","type":"豪華房車","ext":"is-ext","int":"is-int","extSrc":"https://lexusspecsnews.com/category/lexus-is/page/11/","intSrc":"https://pk-motors.ru/lexus/48241"},{"id":"lc","name":"LC","type":"豪華跑車","ext":"lc-ext","int":"lc-int","extSrc":"https://www.carscoops.com/2024/10/2025-lexus-lc-adds-new-color-and-a-stiffer-chassis/","intSrc":"https://admin.yallamotor.com/new-cars/amp/lexus/lc-500/2021/5-0l-v8-platinum"},{"id":"ux","name":"UX","type":"小型豪華休旅","ext":"ux-ext","int":"ux-int","extSrc":"https://visor.ph/media/photos-2019-volkswagen-id-buggy-concept/","intSrc":"https://www.egear.be/lexus-ux-250h-foto/"},{"id":"lbx","name":"LBX","type":"小型豪華休旅","ext":"lbx-ext","int":"lbx-int","extSrc":"https://autobuzz.my/2023/06/06/lexus-lbx-unveiled-mild-hybrid-only-based-on-yaris-cross/","intSrc":"https://www.autojournal.cz/test-lexus-lbx-1-5-hybrid/"},{"id":"gx","name":"GX","type":"豪華越野休旅","ext":"gx-ext","int":"gx-int","extSrc":"https://www.serralexuslansing.com/pre-owned-specials.html","intSrc":"https://www.motorauthority.com/news/1086459_alleged-2014-lexus-gx-patent-drawings-surface"},{"id":"lx","name":"LX","type":"旗艦休旅","ext":"lx-ext","int":"lx-int","extSrc":"https://lexusspecsnews.com/lx-2024-lexus-price/","intSrc":""},{"id":"tx","name":"TX","type":"七人座豪華休旅","ext":"tx-ext","int":"tx-int","extSrc":"https://kurukura.jp/article/101957-20260501-104/","intSrc":"https://templatefre.org/carpet-beetle-pictures-az-animals/"},{"id":"rz","name":"RZ","type":"電動休旅","ext":"rz-ext","int":"rz-int","extSrc":"https://www.autolist.com/lexus-rz+450e-2023/2023-lexus-rz+450e-photos","intSrc":"http://cars.tvbs.com.tw/car-news/293547"}]},{"id":"mitsubishi","main":"三菱","sub":"Mitsubishi","en":"Mitsubishi","country":"日本","logo":"assets/logo-mitsubishi.png","models":[{"id":"outlander","name":"Outlander","type":"休旅車","ext":"outlander-ext","int":"outlander-int","extSrc":"https://avto-mastera.com/mitsubishi/vseh-mitsubisi","intSrc":"https://mungart.com/search/%D9%85%D8%A7%D8%B4%DB%8C%D9%86%20%D8%A7%D9%88%D8%AA%D9%84%D9%86%D8%AF%D8%B1"},{"id":"eclipse-cross","name":"Eclipse Cross","type":"小型休旅","ext":"eclipse-cross-ext","int":"eclipse-cross-int","extSrc":"https://47152492.84167.ru/","intSrc":"https://vorteile.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/mitsubishi/eclipse-cross/1generation/284343/"},{"id":"pajero","name":"Pajero","type":"大型越野休旅","ext":"pajero-ext","int":"pajero-int","extSrc":"https://www.masmotors.ru/car/mitsubishi/pajero","intSrc":"https://ftp.larevueautomobile.com/cote-gratuite/mitsubishi-pajero-long-3-2-did-bva-7381-2011"},{"id":"lancer-evolution","name":"Lancer Evolution","type":"性能房車","ext":"lancer-evolution-ext","int":"lancer-evolution-int","extSrc":"https://autovina.com/print-12743.html","intSrc":"https://carbuzz.com/cars/mitsubishi/lancer-evolution/2015/"},{"id":"mirage","name":"Mirage","type":"掀背小車","ext":"mirage-ext","int":"mirage-int","extSrc":"https://www.zigwheels.ae/new-cars/mitsubishi/mirage","intSrc":"https://www2025.theautochannel.com/news/2016/12/29/330891-2017-mitsubishi-mirage-gt-review-by-carey-russ-video.html"},{"id":"colt","name":"Colt","type":"掀背小車","ext":"colt-ext","int":"colt-int","extSrc":"https://www.carswp.com/photos-mitsubishi-colt-cz2-3-door-2006-08-293657-1280x960.htm","intSrc":"https://suchen.mobile.de/fahrzeuge/printView.html?id=42345764388448"},{"id":"asx","name":"ASX","type":"小型休旅","ext":"asx-ext","int":"asx-int","extSrc":"https://www.masmotors.ru/car/mitsubishi/asx","intSrc":"https://qa.zigwheels.ae/new-cars/mitsubishi/asx/2-0l-glx-2wd-mid-line"},{"id":"xpander","name":"Xpander","type":"七人座","ext":"xpander-ext","int":"xpander-int","extSrc":"https://zenautocar.blogspot.com/2017/03/mitsubishi-xpander-negro.html","intSrc":"https://bachkhoaauto.net/news/368/40/xpander-cross-va-veloz-cross-doi-dau-ve-kha-nang-tiet-kiem-nhien-lieu-cung-khong-gian-rong-rai-vuot-troi"},{"id":"triton","name":"Triton","type":"皮卡","ext":"triton-ext","int":"triton-int","extSrc":"https://www.headlightmag.com/photo-mitsubishi-triton-big-minorchange-thailand/","intSrc":"https://www.automachi.com/2026/04/mitsubishi-triton-champion-legacy-daily-performance-pickup/mitsubishi-triton-9-3/"},{"id":"delica","name":"Delica","type":"廂型車","ext":"delica-ext","int":"","extSrc":"https://www.mekanika.com.my/mitsubishi-delica-d5-laris-di-jepun-sampai-pecah-rekod-bertahun/","intSrc":""},{"id":"pajero-sport","name":"Pajero Sport","type":"休旅車","ext":"pajero-sport-ext","int":"pajero-sport-int","extSrc":"https://www.planetcarsz.com/carros/mitsubishi-pajero-sport-2021","intSrc":"https://picmasa.com/explore/montero-2024-philippines"}]},{"id":"daihatsu","main":"大發","sub":"Daihatsu","en":"Daihatsu","country":"日本","logo":"assets/logo-daihatsu.png","models":[{"id":"move","name":"Move","type":"輕型車","ext":"move-ext","int":"","extSrc":"https://dealer.co.ke/daihatsu-move-in-kenya-price-review-and-where-to-buy/","intSrc":""},{"id":"tanto","name":"Tanto","type":"輕型車","ext":"tanto-ext","int":"","extSrc":"https://avto-moto8.com/3-foto/daihatsu-tanto-2019.html","intSrc":""},{"id":"cast","name":"Cast","type":"輕型車","ext":"cast-ext","int":"","extSrc":"https://response.jp/article/img/2015/10/05/261384/954177.html","intSrc":""},{"id":"mira-e-s","name":"Mira e:S","type":"輕型車","ext":"mira-e-s-ext","int":"","extSrc":"https://lisaworksheets.com/p/how-to-check-the-laptop-serial-number.html","intSrc":""},{"id":"rocky","name":"Rocky","type":"休旅車","ext":"rocky-ext","int":"","extSrc":"https://jkmotors.ru/jap/toyota-rocky","intSrc":""},{"id":"thor","name":"Thor","type":"小型廂型車","ext":"thor-ext","int":"","extSrc":"https://www.kurumaerabi.com/usedcar/daihatsu/2769-22479/","intSrc":""},{"id":"hijet","name":"Hijet","type":"輕型貨車","ext":"hijet-ext","int":"hijet-int","extSrc":"https://www.netdenjd.com/archives/347972","intSrc":"https://minitrucks.net/collections/daihatsu/products/1999-daihatsu-hijet-4wd-4"},{"id":"gran-max","name":"Gran Max","type":"廂型車","ext":"gran-max-ext","int":"","extSrc":"https://autotest.com.ar/noticias/los-autos-mas-vendidos-del-mundo/","intSrc":""},{"id":"terios","name":"Terios","type":"休旅車","ext":"terios-ext","int":"terios-int","extSrc":"","intSrc":"https://vorteile.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/daihatsu/terios/2generation-facelift/221084/"},{"id":"ayla","name":"Ayla","type":"掀背車","ext":"ayla-ext","int":"","extSrc":"https://www.zigwheels.co.id/en/mobil-bekas/daihatsu/ayla/1-0l-x-mt-551000/","intSrc":""},{"id":"sigra","name":"Sigra","type":"小型廂型車","ext":"sigra-ext","int":"","extSrc":"https://www.seva.id/blog/penjualan-daihatsu-sigra-tembus-35-ribu-unit-apa-kelebihannya-102022-bu","intSrc":""},{"id":"xenia","name":"Xenia","type":"小型廂型車","ext":"xenia-ext","int":"","extSrc":"https://starentcar.starfield.id/cars","intSrc":""}]}],"tab":"日本車"},{"id":"europe","zh":"歐洲車","en":"Europe","brands":[{"id":"volkswagen","main":"福斯","sub":"Volkswagen","en":"Volkswagen","country":"德國","logo":"assets/logo-volkswagen.png","models":[{"id":"golf","name":"Golf","type":"掀背車","ext":"golf-ext","int":"golf-int","extSrc":"","intSrc":"https://www.evo.co.uk:443/volkswagen/golf/15894/volkswagen-golf-review-in-pictures"},{"id":"polo","name":"Polo","type":"掀背小車","ext":"polo-ext","int":"polo-int","extSrc":"https://www.autodato.com/volkswagen-polo-2018","intSrc":"https://www.forcegt.com/news/facelifted-vw-polo-launched-with-new-engines-and-more-tech/"},{"id":"passat","name":"Passat","type":"中大型房車","ext":"passat-ext","int":"passat-int","extSrc":"https://www.masmotors.ru/car/volkswagen/passat-2019","intSrc":"https://otomoto.pl/news/klasa-srednia-za-50-tys-zl"},{"id":"tiguan","name":"Tiguan","type":"休旅車","ext":"tiguan-ext","int":"tiguan-int","extSrc":"https://www.carswp.com/photos-volkswagen-tiguan-r-line-2016-425812-1024x768.htm","intSrc":"https://www.autodato.com/volkswagen-tiguan-allspace"},{"id":"jetta","name":"Jetta","type":"房車","ext":"jetta-ext","int":"jetta-int","extSrc":"https://www.autodato.com/esta-es-la-nueva-generacion-del-volkswagen-jetta","intSrc":"https://www.conceptcarz.com/view/photo/1193172,23858/2015-volkswagen-jetta_photo.aspx"},{"id":"t-cross","name":"T-Cross","type":"小型休旅","ext":"t-cross-ext","int":"t-cross-int","extSrc":"https://www.volkswagen.hu/t-cross/az-uj-t-cross-move","intSrc":"https://www.motoringresearch.com/page/468/?p=list&n"},{"id":"taigo","name":"Taigo","type":"小型休旅","ext":"taigo-ext","int":"taigo-int","extSrc":"https://hagalu.com/south-africa/volkswagen/taigo/variants/tsi-r-line-85kw-dsg/","intSrc":"https://www.hiltoncarsupermarket.co.uk/blog/2022-vw-taigo-have-great-features-of-vws-compact-crossovers"},{"id":"t-roc","name":"T-Roc","type":"休旅車","ext":"t-roc-ext","int":"t-roc-int","extSrc":"https://wall.alphacoders.com/big.php?i=1251955","intSrc":"https://www.autodato.com/volkswagen-t-roc-cabriolet"},{"id":"tayron","name":"Tayron","type":"七人座休旅","ext":"tayron-ext","int":"tayron-int","extSrc":"","intSrc":""},{"id":"touareg","name":"Touareg","type":"豪華休旅","ext":"touareg-ext","int":"touareg-int","extSrc":"","intSrc":"https://www.test.guideautoweb.com/en/galleries/10840/volkswagen-s-enigmatic-touareg-comes-in-from-the-cold-for-2011/?im=4"},{"id":"touran","name":"Touran","type":"七人座","ext":"touran-ext","int":"touran-int","extSrc":"https://www.assobrav.com.br/galeria-vw/volkswagen-touran/","intSrc":"https://babytocotoucan.web.app/vw-touran-2020.html"},{"id":"id-3","name":"ID.3","type":"電動掀背","ext":"id-3-ext","int":"id-3-int","extSrc":"https://www.driveingram.com/volkswagen/news/volkswagen-id3-scoops-motor-traders-new-car-of-the-year-title-its-11th-award-of-2021-from-uk-media/","intSrc":"https://mobile.guideautoweb.com/galeries/66135/la-volkswagen-id.3-viendra-t-elle-au-quebec/?im=8"},{"id":"id-4","name":"ID.4","type":"電動休旅","ext":"id-4-ext","int":"id-4-int","extSrc":"","intSrc":"https://www.drivek.fr/volkswagen/id-4/"},{"id":"id-7","name":"ID.7","type":"電動房車","ext":"id-7-ext","int":"id-7-int","extSrc":"https://porsche-brno.cz/novinky/id-7-tourer-2","intSrc":"https://www.carbuyer.co.uk/volkswagen/id7/305386/new-volkswagen-id7-tourer-reveal-pictures"},{"id":"id-buzz","name":"ID. Buzz","type":"電動廂型車","ext":"id-buzz-ext","int":"id-buzz-int","extSrc":"","intSrc":"https://www.autoreview.nl/nieuws/id/32221/hoeveel-geduld-heb-jij-volkswagen-id-buzz-levering-pas-in-voorjaar-2023"},{"id":"amarok","name":"Amarok","type":"皮卡","ext":"amarok-ext","int":"amarok-int","extSrc":"https://dalpo.ru/cars/leasing/volkswagen","intSrc":"https://www.truck-profi.cz/2267/novy-volkswagen-amarok-a-amarok-canyon/"},{"id":"caddy","name":"Caddy","type":"廂型車","ext":"caddy-ext","int":"caddy-int","extSrc":"https://memolira.com/noticias/volkswagen-vehiculos-comerciales-tambien-va-por-electricos","intSrc":"https://www.kleynvans.com/de/vehicle/details/305415"},{"id":"multivan","name":"Multivan","type":"廂型車","ext":"multivan-ext","int":"multivan-int","extSrc":"https://volkswagen-danmark.mynewsdesk.com/tag/multivan?tags_tab=medias","intSrc":""}]},{"id":"bmw","main":"寶馬","sub":"BMW","en":"BMW","country":"德國","logo":"assets/logo-bmw.png","models":[{"id":"3-series","name":"3 Series","type":"豪華房車","ext":"3-series-ext","int":"3-series-int","extSrc":"https://topcarspecs.com/60418-bmw-320d-sedan","intSrc":"https://www.log.com.tr/nereden-nereye-5-bmw-3-serisi/"},{"id":"5-series","name":"5 Series","type":"豪華房車","ext":"5-series-ext","int":"5-series-int","extSrc":"https://uscarsix.blogspot.com/2020/01/2016-bmw-5-series.html","intSrc":"https://www.motorauthority.com/news/1040611_2011-bmw-5-series-gt-gets-six-cylinder-option"},{"id":"x3","name":"X3","type":"豪華休旅","ext":"x3-ext","int":"x3-int","extSrc":"https://bmw-grupwest.ro/modele-bmw-old/","intSrc":"https://ararambusakurma.web.app/gallery/bmw-x3-side-mirror-price.html"},{"id":"x5","name":"X5","type":"豪華休旅","ext":"x5-ext","int":"x5-int","extSrc":"https://www.pcauto.com/my/cars/bmw/x5/images","intSrc":"https://piataauto.md/Teste-drive/2013/Noua-generatie-BMW-X5/"},{"id":"1-series","name":"1 Series","type":"掀背車","ext":"1-series-ext","int":"1-series-int","extSrc":"https://wheelcorppremium.com.my/vehicles/bmw-1-series/","intSrc":"https://www.evo.co.uk/bmw/1-series/3924/driven-bmw-1-series-pictures"},{"id":"2-series","name":"2 Series","type":"雙門跑車","ext":"2-series-ext","int":"2-series-int","extSrc":"https://levolant.jp/2022/02/26/214500/","intSrc":""},{"id":"4-series","name":"4 Series","type":"雙門跑車","ext":"4-series-ext","int":"4-series-int","extSrc":"https://maximus-e.web.app/bmw-4-series-2020.html","intSrc":"https://bmwnovomovil.com/vehiculos/bmw-serie-4-gran-coupe/"},{"id":"7-series","name":"7 Series","type":"旗艦房車","ext":"7-series-ext","int":"7-series-int","extSrc":"","intSrc":"https://www.rbcautonews.ru/news/5825a09f9a79474743120967"},{"id":"8-series","name":"8 Series","type":"豪華跑車","ext":"8-series-ext","int":"8-series-int","extSrc":"","intSrc":"https://www.clublexus.com/forums/car-chat/952700-the-bmw-8-series-and-the-ford-mustang-is-the-same-car.html"},{"id":"z4","name":"Z4","type":"敞篷跑車","ext":"z4-ext","int":"z4-int","extSrc":"https://www.hotcars.com/perfect-topless-cars-for-the-summer/","intSrc":"https://www.planetcarsz.com/carros/bmw-z4-roadster-2010"},{"id":"x1","name":"X1","type":"小型豪華休旅","ext":"x1-ext","int":"x1-int","extSrc":"https://tierzuchtt.netlify.app/bmw-x1-neu","intSrc":"https://www.autoweb.com/2021-bmw-x1-road-test-and-review"},{"id":"x2","name":"X2","type":"小型豪華休旅","ext":"x2-ext","int":"x2-int","extSrc":"https://picmasa.com/explore/bmw-x2-35i","intSrc":"https://autotest.com.ar/noticias/bmw-nueva-generacion-x2-e-i2/"},{"id":"x4","name":"X4","type":"豪華休旅","ext":"x4-ext","int":"x4-int","extSrc":"https://carsbase.com/photo-rating?page=3392","intSrc":""},{"id":"x6","name":"X6","type":"豪華休旅","ext":"x6-ext","int":"x6-int","extSrc":"https://twxbiler.dk/biler/","intSrc":"https://autopapo.com/noticia/bmw-x6-usado-manutencao-custo/?url=/"},{"id":"x7","name":"X7","type":"七人座豪華休旅","ext":"x7-ext","int":"x7-int","extSrc":"https://in.pinterest.com/ideas/bmw-x7-2021-special-model/961131586344/","intSrc":""},{"id":"xm","name":"XM","type":"豪華休旅","ext":"xm-ext","int":"xm-int","extSrc":"https://www.theautopian.com/the-new-bmw-xm-is-extremely-ugly-and-surprisingly-heavy/comment-page-2/","intSrc":"https://motorbridge.com/car-news/bmw-xm-launched-in-india/"},{"id":"i4","name":"i4","type":"電動房車","ext":"i4-ext","int":"i4-int","extSrc":"https://bmwlviv.com/novyy-bmw-i4","intSrc":"https://www.autobics.com/2024/05/new-2025-bmw-i4-and-the-new-bmw-4-series-gran-coupe-arrive/"},{"id":"ix","name":"iX","type":"電動休旅","ext":"ix-ext","int":"ix-int","extSrc":"https://www.pcauto.com/my/cars/bmw/ix/official-images","intSrc":"https://www.bimmerfile.com/2021/06/01/world-premier-the-all-electric-2023-bmw-ix-xdrive50/"}]},{"id":"mercedes-benz","main":"賓士","sub":"Mercedes-Benz","en":"Mercedes-Benz","country":"德國","logo":"assets/logo-mercedes-benz.png","models":[{"id":"c-class","name":"C-Class","type":"豪華房車","ext":"c-class-ext","int":"c-class-int","extSrc":"","intSrc":"https://w.goauto.com.au/rtrn/31764/car-reviews/mercedes-benz/c-class/c350e/2017-08-16/64781.html"},{"id":"e-class","name":"E-Class","type":"豪華房車","ext":"e-class-ext","int":"e-class-int","extSrc":"https://mercedesbenzatlong.com/gs-custom-content/viewPage/Research-2021-Mercedes-Benz-E-Class-Sedan-in-Chatt","intSrc":"https://www.autoncar4989.co.kr/goods/goods_view.html?goods_no=18&p_category="},{"id":"s-class","name":"S-Class","type":"旗艦房車","ext":"s-class-ext","int":"s-class-int","extSrc":"https://avtorinok.ru/photo/mercedes-benz/s-class","intSrc":"https://yerminton.blogspot.com/search/label/cost"},{"id":"glc","name":"GLC","type":"豪華休旅","ext":"glc-ext","int":"glc-int","extSrc":"https://www.griffintaxfree.com/special-offers-tax-free-export/mercedes-benz-glc-2020-1280-07","intSrc":"https://www.mbscottsdale.com/blog/is-the-2023-mercedes-benz-glc-suv-safe-for-long-family-trips/"},{"id":"a-class","name":"A-Class","type":"掀背車","ext":"a-class-ext","int":"a-class-int","extSrc":"https://printablepro.net/this-is-me-easy-piano-letter-notes-irish-folk-songs/","intSrc":"http://www.forcescarsdirect.com/news/article/the-definitive-review-mercedes-benz-a-class"},{"id":"cla","name":"CLA","type":"四門轎跑","ext":"cla-ext","int":"cla-int","extSrc":"https://rerev.com/author/matt-keller/","intSrc":"https://www.carhelpcanada.com/road-test-2020-mercedes-benz-cla-250-4matic/"},{"id":"cle","name":"CLE","type":"雙門跑車","ext":"cle-ext","int":"cle-int","extSrc":"https://growto.ru/computers/cle-mercedes-2023","intSrc":"https://ackodrive.com/news/all-new-mercedes-benz-cle-revealed/"},{"id":"gla","name":"GLA","type":"小型豪華休旅","ext":"gla-ext","int":"gla-int","extSrc":"https://www.autojakal.com/2022/02/2021-mercedes-benz-gla-us.html","intSrc":""},{"id":"glb","name":"GLB","type":"七人座豪華休旅","ext":"glb-ext","int":"glb-int","extSrc":"https://www.conceptcarz.com/view/photo/2658477,29849/2019-mercedes-benz-glb_photo.aspx","intSrc":"https://www.motortrend.com/news/2020-mercedes-benz-glb-glb250-suv-photos-specs/photos"},{"id":"gle","name":"GLE","type":"豪華休旅","ext":"gle-ext","int":"gle-int","extSrc":"","intSrc":"https://anwb.live/auto/tests/auto-reviews/detail/e93401107aaa17d30273183879356e3a"},{"id":"gls","name":"GLS","type":"七人座豪華休旅","ext":"gls-ext","int":"gls-int","extSrc":"https://www.conceptcarz.com/view/photo/2640066,29681/2019-mercedes-benz-gls_photo.aspx","intSrc":"https://www.sicurauto.it/news/mercedes-gls-2019-piu-autonoma-e-con-lassistente-per-tutti-i-passeggeri/"},{"id":"g-class","name":"G-Class","type":"越野休旅","ext":"g-class-ext","int":"g-class-int","extSrc":"https://stfu.my.id/card.php?id=50032245844663071","intSrc":"http://www.kolesa.ru/news/malenkii-gelendvagen-novye-izobrazeniia"},{"id":"sl","name":"SL","type":"敞篷跑車","ext":"sl-ext","int":"sl-int","extSrc":"https://www.topspeed.com/cars/guides/a-few-things-you-must-know-about-the-new-mercedes-amg-sl/","intSrc":"https://www.autoexpress.co.uk/road-tests/357071/new-mercedes-sl-2022-review"},{"id":"amg-gt","name":"AMG GT","type":"跑車","ext":"amg-gt-ext","int":"amg-gt-int","extSrc":"https://www.behance.net/gallery/101061615/Mercedes-AMG-GT-Black-Series","intSrc":"https://carbuzz.com/cars/mercedes-benz/amg-gt/2018/"},{"id":"eqe","name":"EQE","type":"電動房車","ext":"eqe-ext","int":"eqe-int","extSrc":"https://news.u-car.com.tw/news/article/77547","intSrc":"https://mobile.arenaev.com/mercedesbenz_eqe_arrives_next_year_-news-15.php"},{"id":"eqs","name":"EQS","type":"電動旗艦房車","ext":"eqs-ext","int":"eqs-int","extSrc":"https://www.autozive.cz/mercedes-benz-eqs-dostal-aerodynamicky-tvar/","intSrc":"https://qesot.com/cars/bg/product/43148/"},{"id":"v-class","name":"V-Class","type":"豪華廂型車","ext":"v-class-ext","int":"v-class-int","extSrc":"https://www.alistmagazine.ro/lifestyle-category/3-ani-extra-garantie-la-mercedes-benz-vans/","intSrc":"https://auto.pub/mercedes-benz-v-klass-ratastel-ariklass"}]},{"id":"audi","main":"奧迪","sub":"Audi","en":"Audi","country":"德國","logo":"assets/logo-audi.png","models":[{"id":"a4","name":"A4","type":"豪華房車","ext":"a4-ext","int":"a4-int","extSrc":"https://carsbase.com/photo/audi/a4","intSrc":"https://prntbl.concejomunicipaldechinu.gov.co/greek-spartan-sword-greek-swords-ancient-warrior-tradition/"},{"id":"a6","name":"A6","type":"豪華房車","ext":"a6-ext","int":"a6-int","extSrc":"https://www.audiworld.com/articles/photo-gallery-2019-audi-a6-sedan/","intSrc":"http://www.motor-talk.de/forum/welche-lenkraeder-im-4g-moeglich-t3487668.html?page=9"},{"id":"q5","name":"Q5","type":"豪華休旅","ext":"q5-ext","int":"q5-int","extSrc":"https://audi.kz/ru/Q-series/q5/?cm_id=fb_23847668000710799_23847668000690799_23847668000810799","intSrc":"https://www.test.guideautoweb.com/en/galleries/54820/the-car-guide-s-2020-best-buys-audi-q5/?im=13"},{"id":"tt","name":"TT","type":"跑車","ext":"tt-ext","int":"tt-int","extSrc":"https://www.carswp.com/audi-tt-2-0-tdi-quattro-coupe-8j-2010-images-204547-1024x768.htm","intSrc":"https://carbuzz.com/cars/audi/tt-coupe/2010/photos-interior/"},{"id":"a1","name":"A1","type":"掀背小車","ext":"a1-ext","int":"a1-int","extSrc":"","intSrc":"https://bloglinkedads.blogspot.com/2021/09/alejandro-del-valle.html"},{"id":"a3","name":"A3","type":"掀背／房車","ext":"a3-ext","int":"a3-int","extSrc":"https://www.autoexpress.co.uk/audi/a3/362554/new-audi-a3-gets-light-facelift-more-ways-one","intSrc":"https://kuncenwallpaper.web.app/2015-a3-sedan.html"},{"id":"a5","name":"A5","type":"轎跑車","ext":"a5-ext","int":"a5-int","extSrc":"","intSrc":"https://oman.yallamotor.com/ar/new-cars/amp/audi/a5-sportback/3-0l-272-hp"},{"id":"a7","name":"A7","type":"轎跑車","ext":"a7-ext","int":"a7-int","extSrc":"","intSrc":"https://tierzuchtt.netlify.app/a-7-audi"},{"id":"a8","name":"A8","type":"旗艦房車","ext":"a8-ext","int":"a8-int","extSrc":"","intSrc":"https://storeiting.ru/salon-audi-s8/"},{"id":"q2","name":"Q2","type":"小型休旅","ext":"q2-ext","int":"q2-int","extSrc":"","intSrc":"https://dinbil.se/bilar-i-lager/begagnat/hoh77g"},{"id":"q3","name":"Q3","type":"休旅車","ext":"q3-ext","int":"q3-int","extSrc":"https://popularcar.netlify.app/2020-audi-q3/","intSrc":"https://qesot.com/cars/bg/product/37921/"},{"id":"q7","name":"Q7","type":"七人座休旅","ext":"q7-ext","int":"q7-int","extSrc":"https://mbfaq.ru/news/flagmanskii-audi-q9-novye-izobrazhenija.html","intSrc":"https://www.wyborkierowcow.pl/uzywane-audi-q7-ii-od-2015-r-opinie-dane-techniczne-typowe-usterki/"},{"id":"q8","name":"Q8","type":"豪華休旅","ext":"q8-ext","int":"q8-int","extSrc":"https://www.egear.be/audi-q8-phev-fotos/","intSrc":"https://www.car.blog.br/2024/04/novo-audi-q8-plug-in-hybrid-impressiona.html"},{"id":"q4-e-tron","name":"Q4 e-tron","type":"電動休旅","ext":"q4-e-tron-ext","int":"q4-e-tron-int","extSrc":"https://korrmotive.com/noviteti/audi-q4-etron-facelift","intSrc":"https://www.autoreview.nl/autotests/id/31083/test-de-audi-q4-e-tron-is-een-skoda-enyaq-volkswagen-id4-maar-dan-beter"},{"id":"q6-e-tron","name":"Q6 e-tron","type":"電動休旅","ext":"q6-e-tron-ext","int":"q6-e-tron-int","extSrc":"https://www.autowereld.nl/audi/q6-e-tron/edition-83-kwh-41079558/foto.html","intSrc":""},{"id":"e-tron-gt","name":"e-tron GT","type":"電動跑車","ext":"e-tron-gt-ext","int":"e-tron-gt-int","extSrc":"https://www.hotcars.com/these-are-the-fastest-evs-for-sale-in-the-states/","intSrc":"https://careta.my/node/60775"},{"id":"r8","name":"R8","type":"超級跑車","ext":"r8-ext","int":"r8-int","extSrc":"https://allaboutcarpicture.blogspot.com/2020/08/new-audi-r8-2015.html","intSrc":"https://audir8usa.blogspot.com/2021/02/audi-r8-v10-dashboard.html"}]},{"id":"renault","main":"雷諾","sub":"Renault","en":"Renault","country":"法國","logo":"assets/logo-renault.png","models":[{"id":"clio","name":"Clio","type":"掀背小車","ext":"clio-ext","int":"clio-int","extSrc":"https://www.autohledmagazin.cz/nove-clio-zna-svou-cenu-v-ceske-republice/","intSrc":"https://www.regeljelease.nl/voertuig/renault-clio-2016-benzine-884961"},{"id":"captur","name":"Captur","type":"小型休旅","ext":"captur-ext","int":"captur-int","extSrc":"https://ueroparts.ru/fra/pezho-kaptur","intSrc":"https://www.gaursa.com/catalogo-dacia/captur-e-tech"},{"id":"megane","name":"Mégane","type":"掀背車","ext":"megane-ext","int":"megane-int","extSrc":"https://www.autodato.com/renault-megane-sedan","intSrc":"https://www.autoblog.nl/nieuws/officieel-renault-megane-coupe-16682"},{"id":"austral","name":"Austral","type":"休旅車","ext":"austral-ext","int":"austral-int","extSrc":"https://periodismodelmotor.com/renault-austral/334070/","intSrc":"https://media.renault.com/nouveau-renault-austral-design-affirme-confort-ameliore-et-efficience-hybride/?lang=fra"},{"id":"twingo","name":"Twingo","type":"都會小車","ext":"twingo-ext","int":"twingo-int","extSrc":"https://dinzune.netlify.app/renault-kleinwagen-modelle","intSrc":"https://suemmaconceptsltd.com/wp-new.php?DNi=js74152021&g=17"},{"id":"arkana","name":"Arkana","type":"轎跑休旅","ext":"arkana-ext","int":"arkana-int","extSrc":"https://aracena.multisite.gidasl.com/vehiculos-nuevos-hibridos-renault/arkana-e-tech/","intSrc":"https://pokrasymavto.ru/eshhyo-odna-renault-arkana-proshhe-chem-v-evrope-no-bogache-rossijskogo-kross-kupe/"},{"id":"rafale","name":"Rafale","type":"休旅車","ext":"rafale-ext","int":"rafale-int","extSrc":"https://www.carscoops.com/2026/09/renault-rafale-hypnotic/","intSrc":"https://diadeajudar.com.br/renault-apresenta-o-suv-cupe-rafale-no-palco-da-aviacao-trazendo-inovacao-e-versatilidade-ao-mercado-automotivo/"},{"id":"symbioz","name":"Symbioz","type":"休旅車","ext":"symbioz-ext","int":"symbioz-int","extSrc":"","intSrc":"https://www.touring.be/nl/artikels/test-renault-symbioz-full-hybrid-2025"},{"id":"scenic-e-tech","name":"Scenic E-Tech","type":"電動休旅","ext":"scenic-e-tech-ext","int":"scenic-e-tech-int","extSrc":"https://www.autodata1.com/de/car/renault/scenic/scenic-e-tech-electric-v-60-kwh-170-hp/m:amp","intSrc":"https://www.arenaev.com/renault_scenic_e_tech-pictures-213.php"},{"id":"megane-e-tech","name":"Megane E-Tech","type":"電動掀背","ext":"megane-e-tech-ext","int":"megane-e-tech-int","extSrc":"https://www.drivingelectric.com/news/42094/big-price-cut-electric-renault-megane-prices-slashed-in-time-for-christmas","intSrc":"https://acc.autoleasecenter.nl/zakelijk/automerken/renault/megane-e-tech/"},{"id":"kangoo","name":"Kangoo","type":"廂型車","ext":"kangoo-ext","int":"kangoo-int","extSrc":"https://store.renault.com.ar/","intSrc":"https://int.autoscout24.ch/de/auto-modelle/renault--kangoo/kangoo-2008"},{"id":"trafic","name":"Trafic","type":"廂型車","ext":"trafic-ext","int":"trafic-int","extSrc":"https://autotuning77.ru/fr/taksi-reno-aeroport-talagi","intSrc":"https://www.carexpert.com.au/car-news/2022-renault-trafic-van-revealed-not-confirmed-for-australia"}]},{"id":"fiat","main":"飛雅特","sub":"Fiat","en":"Fiat","country":"義大利","logo":"assets/logo-fiat.png","models":[{"id":"500","name":"500","type":"都會小車","ext":"500-ext","int":"500-int","extSrc":"https://daxstreet.com/cars/302948/5-cars-that-rarely-break-electronics-vs-5-that-constantly-fail/","intSrc":"https://www.pinterest.de/pin/fiat-500-hatchback--672373419387664338/"},{"id":"panda","name":"Panda","type":"都會小車","ext":"panda-ext","int":"panda-int","extSrc":"","intSrc":"https://aex-sa-main.app.prod.autoviadev.co.uk:443/fiat/panda/96748/used-fiat-panda-review"},{"id":"tipo","name":"Tipo","type":"房車／掀背","ext":"tipo-ext","int":"tipo-int","extSrc":"https://printablepro.net/call-of-duty-mobile-4k-71332-wallpaper/","intSrc":"https://www.drive.gr/news/agora/fiat-apo-13119-eyro-neo-tipo"},{"id":"500x","name":"500X","type":"小型休旅","ext":"500x-ext","int":"500x-int","extSrc":"https://www.guideautoweb.com/en/makes/fiat/500x/2020/gallery/","intSrc":"https://rpmweb.ca/actualites-et-chroniques/actualites/nouvelles/le-fiat-500x-meurt-enfin-apres-des-annees-dagonie"},{"id":"500e","name":"500e","type":"電動小車","ext":"500e-ext","int":"500e-int","extSrc":"https://www.guideautoweb.com/en/makes/fiat/500e/2024/gallery/","intSrc":"https://www.egear.be/fiat-500e-foto/"},{"id":"600","name":"600","type":"小型休旅","ext":"600-ext","int":"600-int","extSrc":"https://www.dailyrevs.com/cars/2026-fiat-600-street-launch-edition","intSrc":""},{"id":"grande-panda","name":"Grande Panda","type":"小型休旅","ext":"grande-panda-ext","int":"grande-panda-int","extSrc":"https://autodesignmagazine.com/2024/07/fiat-grande-panda-praticita-con-stile/","intSrc":"https://s.response.jp/article/2025/05/25/396146.html?from=vsimg_text_back_7"},{"id":"doblo","name":"Doblò","type":"廂型車","ext":"doblo-ext","int":"doblo-int","extSrc":"http://kgbxpress.com/vips.aspx?gj=com&hl=en&cven=doblo+van&xi=4&xc=22&pl=&pr=61.99&you=0","intSrc":"https://eser-tiryaki.web.app/doblo-2010-model.html"},{"id":"ducato","name":"Ducato","type":"大型廂型車","ext":"ducato-ext","int":"ducato-int","extSrc":"https://jomologia.hr/Detalji?id=65287&redniBroj=0","intSrc":""},{"id":"topolino","name":"Topolino","type":"電動小車","ext":"topolino-ext","int":"topolino-int","extSrc":"https://design-milk.com/fiat-topolino-ev-steers-design-details-toward-gen-z-drivers/","intSrc":"https://www.hekkertautogroep.nl/fiat/modellen/fiat-topolino/"}]},{"id":"peugeot","main":"標緻","sub":"Peugeot","en":"Peugeot","country":"法國","logo":"assets/logo-peugeot.png","models":[{"id":"208","name":"208","type":"掀背小車","ext":"208-ext","int":"208-int","extSrc":"https://blog.automalin.fr/meilleures-citadines-d-occasion/","intSrc":"https://ftp.larevueautomobile.com/cote-gratuite/peugeot-208-gti-30th-17475-2016"},{"id":"308","name":"308","type":"掀背車","ext":"308-ext","int":"308-int","extSrc":"https://carsbase.com/photo-rating?page=2834","intSrc":"https://aex-sa-main.app.prod.autoviadev.co.uk:443/peugeot/308/65737/peugeot-308-2013-review"},{"id":"3008","name":"3008","type":"休旅車","ext":"3008-ext","int":"3008-int","extSrc":"https://autokopen.nl/nieuws/peugeot-3008-crossway","intSrc":"https://www.passionandcar.fr/2024/12/10/nouveau-peugeot-3008-2024-le-felin-hybride-devoile-ses-nouvelles-griffes/"},{"id":"5008","name":"5008","type":"七人座休旅","ext":"5008-ext","int":"5008-int","extSrc":"https://galerias.autocosmos.cl/2020/09/03/peugeot-5008-2021","intSrc":"https://www.media.stellantis.com/br-pt/peugeot/peugeot-5008-2018-a-2019"},{"id":"2008","name":"2008","type":"小型休旅","ext":"2008-ext","int":"2008-int","extSrc":"https://auto-testdrive.ro/node/2001","intSrc":"https://www.cartop.cz/nabidka/prodej/peugeot/2008/2008-ii/1-2-puretech-130-hp/standardni-vybava/66622"},{"id":"408","name":"408","type":"轎跑休旅","ext":"408-ext","int":"408-int","extSrc":"https://motordigitalpress.com/autos/el-regreso-del-peugeot-408-a-argentina-un-fastback-que-revoluciona-el-mercado/","intSrc":"https://ftp.larevueautomobile.com/cote-gratuite/peugeot-408-hybrid-136-e-dcs6-2025"},{"id":"508","name":"508","type":"房車／旅行車","ext":"508-ext","int":"508-int","extSrc":"","intSrc":"https://otomoto.pl/news/klasa-srednia-za-50-tys-zl"},{"id":"rifter","name":"Rifter","type":"廂型車","ext":"rifter-ext","int":"rifter-int","extSrc":"https://www.Media.stellantis.com/be-nl/peugeot/press/new-peugeot-rifter-1633595446","intSrc":"https://int.autoscout24.ch/de/auto-modelle/peugeot--rifter/rifter-2018"},{"id":"partner","name":"Partner","type":"廂型車","ext":"partner-ext","int":"partner-int","extSrc":"","intSrc":"https://www.carbuyer.co.uk/peugeot/partner-tepee"},{"id":"expert","name":"Expert","type":"廂型車","ext":"expert-ext","int":"expert-int","extSrc":"https://baadil.com/?b=462154515","intSrc":"https://www.kleynvans.com/ro/vehicle/details/304997/PEUGEOTEXPERT2.0"}]},{"id":"skoda","main":"斯柯達","sub":"Škoda","en":"Skoda","country":"捷克","logo":"assets/logo-skoda.png","models":[{"id":"fabia","name":"Fabia","type":"掀背小車","ext":"fabia-ext","int":"fabia-int","extSrc":"https://avtoexperts.ru/question/suzuki-swift-vs-opel-corsa/","intSrc":"https://www.meinauto.de/skoda/neuwagen/fabia/angebote/fabia-limousine?tab=angebote&kondition=privatkunden&zahlungsart=leasing"},{"id":"octavia","name":"Octavia","type":"房車／旅行車","ext":"octavia-ext","int":"octavia-int","extSrc":"","intSrc":"https://www.autoexpress.co.uk/skoda/octavia/95980/tsi-turbo-petrol-engine-to-the-2017-skoda-octavia-line-up-pictures"},{"id":"superb","name":"Superb","type":"中大型房車","ext":"superb-ext","int":"superb-int","extSrc":"https://www.planetcarsz.com/carros/skoda-superb-2024","intSrc":""},{"id":"kodiaq","name":"Kodiaq","type":"七人座休旅","ext":"kodiaq-ext","int":"kodiaq-int","extSrc":"https://kupalafest.ru/skoda-kodiak-video-obzor.html","intSrc":"https://www.autoexpress.co.uk/skoda/kodiaq/97694/new-skoda-kodiaq-suv-2016-review-pictures"},{"id":"scala","name":"Scala","type":"掀背車","ext":"scala-ext","int":"scala-int","extSrc":"https://autotrack.nl/auto/skoda/scala","intSrc":"https://www.autoreview.nl/autotests/id/29224/volkswagen-golf-of-skoda-scala-welke-moet-je-hebben"},{"id":"kamiq","name":"Kamiq","type":"小型休旅","ext":"kamiq-ext","int":"kamiq-int","extSrc":"https://www.caradviser.io/catalogue/skoda-kamiq/","intSrc":"https://www.autoclub-rentals.gr/rental-cars/k1-scoda-kamig-auto"},{"id":"karoq","name":"Karoq","type":"休旅車","ext":"karoq-ext","int":"karoq-int","extSrc":"https://www.carbuyer.co.uk/skoda/karoq/172982/new-2022-skoda-karoq-prices-revealed","intSrc":"https://qesot.com/cars/en/product/52158/"},{"id":"elroq","name":"Elroq","type":"電動休旅","ext":"elroq-ext","int":"elroq-int","extSrc":"https://www.Exchangeandmart.co.uk/reviews/skoda/elroq/14315","intSrc":"https://fischer-auto.de/fahrzeuge/verkaufsaktionen/skoda-elroq-businesskunden"},{"id":"enyaq","name":"Enyaq","type":"電動休旅","ext":"enyaq-ext","int":"enyaq-int","extSrc":"https://www.autoagora.gr/news/data/nea-montela/Idoy-h-koryfaia-ekdosh-toy-Skoda-Enyaq_217592.asp","intSrc":"https://www.skoda-press.be/de-nieuwe-skoda-enyaq-een-van-europas-meest-succesvolle-evs-betreedt-het-modern-solid-tijdperk"}]},{"id":"citroen","main":"雪鐵龍","sub":"Citroën","en":"Citroën","country":"法國","logo":"assets/logo-citroen.png","models":[{"id":"c3","name":"C3","type":"掀背車","ext":"c3-ext","int":"c3-int","extSrc":"https://auto123channel.com/2023/09/24/bermaz-auto-citroen-ds-malaysia-takata-airbag-recall/","intSrc":"https://www.viaautoshopping.com.br:443/carros/Citroen/C3-Tendance/Bva/Citroen-C3-Tendance-Bva-2015-Taubaté-Sao-Paulo-8372772.html"},{"id":"c4","name":"C4","type":"跨界掀背","ext":"c4-ext","int":"c4-int","extSrc":"https://www.motortrend.com/news/citroen-c4-specs-shown-before-paris-unveiling-7822/photos","intSrc":"https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/citroen/c4/2generation/225880/"},{"id":"c5-x","name":"C5 X","type":"跨界房車","ext":"c5-x-ext","int":"c5-x-int","extSrc":"https://www.thecarexpert.co.uk/citroen-c5-x-available-to-order-2022/","intSrc":"https://www.autoexpress.co.uk/citroen/c5/357534/new-citroen-c5-x-130ps-review-pictures"},{"id":"c3-aircross","name":"C3 Aircross","type":"跨界休旅","ext":"c3-aircross-ext","int":"c3-aircross-int","extSrc":"https://autoranking.com.br/citroen-c3-aircross-tera-motor-t200-do-fiat-pulse/","intSrc":"https://techno-france.ru/tag/c3-aircross/"},{"id":"c5-aircross","name":"C5 Aircross","type":"休旅車","ext":"c5-aircross-ext","int":"c5-aircross-int","extSrc":"https://as-rcg-wp09.azurewebsites.net/novos/citroen-c5-aircross/","intSrc":"https://www.autoagora.gr/news/data/best-buy-sygkritika-test/Audi-A3-Sportback-VS-Citroen-C5-Aircross-Sygkritiko_269174_88204.asp"},{"id":"berlingo","name":"Berlingo","type":"廂型車","ext":"berlingo-ext","int":"berlingo-int","extSrc":"https://yandexauto.ru/citroen/11827","intSrc":"https://www.motormundial.es/citroen-berlingo-vehiculo-comercial-ligero-del-ano-2019/2019/07/31/"},{"id":"spacetourer","name":"SpaceTourer","type":"廂型車","ext":"spacetourer-ext","int":"spacetourer-int","extSrc":"https://hdpic.club/27164-sitroen-space-tourer-43-foto.html","intSrc":"https://www.auto.co.il/cars/citroen/jumpy/2018/"},{"id":"ami","name":"Ami","type":"電動小車","ext":"ami-ext","int":"ami-int","extSrc":"","intSrc":"https://www.motorbiscuit.com/electric-citroen-ami-coming-us-cant-buy/"}]},{"id":"volvo","main":"富豪","sub":"Volvo","en":"Volvo","country":"瑞典","logo":"assets/logo-volvo.png","models":[{"id":"ex30","name":"EX30","type":"電動休旅","ext":"ex30-ext","int":"ex30-int","extSrc":"https://www.holdcroft.com/volvo/volvo-ex30-offers","intSrc":"https://www.autoscout24.ch/en/d/volvo-ex30-e60-ultra-20457908"},{"id":"xc40","name":"XC40","type":"休旅車","ext":"xc40-ext","int":"xc40-int","extSrc":"https://www.zigwheels.com.au/new-cars/volvo/xc40/colors","intSrc":"https://Www.motortrend.com/reviews/2021-volvo-xc40-long-term-arrival-review/photos"},{"id":"xc60","name":"XC60","type":"休旅車","ext":"xc60-ext","int":"xc60-int","extSrc":"","intSrc":"https://www.unfinishedman.com/2022-volvo-xc60-b6-inscription-review/"},{"id":"xc90","name":"XC90","type":"休旅車","ext":"xc90-ext","int":"xc90-int","extSrc":"https://www.planetcarsz.com/carros/volvo-xc90-2025","intSrc":"https://www.reserverunessai.com/news/decouvrez-le-volvo-xc90-de-linterieur/"},{"id":"s60","name":"S60","type":"房車","ext":"s60-ext","int":"s60-int","extSrc":"https://www.hotrod.com/news/volvo-receives-approval-for-chinese-plants-397623/","intSrc":"https://www.carswp.com/volvo-s60-t6-r-design-2010-13-images-153957-800x600.htm"},{"id":"s90","name":"S90","type":"房車","ext":"s90-ext","int":"s90-int","extSrc":"","intSrc":"https://www.log.com.tr/volvonun-luks-sedani-s90-gorucuye-cikti/"},{"id":"v60","name":"V60","type":"旅行車","ext":"v60-ext","int":"v60-int","extSrc":"https://mavink.com/explore/Volvo-60s-Wagon","intSrc":"https://www.conceptcarz.com/view/photo/2424673,28311/2019-volvo-v60_photo.aspx"},{"id":"v90","name":"V90","type":"旅行車","ext":"v90-ext","int":"v90-int","extSrc":"https://hdpic.club/33184-volvo-v90-cross-50-foto.html","intSrc":"https://www.conceptcarz.com/view/photo/2339389,28009/2018-volvo-v90_photo.aspx"},{"id":"ex90","name":"EX90","type":"電動休旅","ext":"ex90-ext","int":"ex90-int","extSrc":"https://www.drive.gr/news/nea-montela/ta-nea-ilektrika-aytokinita-poy-perimenoyme-2023","intSrc":"https://www.guideautoweb.com/galeries/73561/le-volvo-ex90-2024-arrive-au-canada-et-devoile-son-prix/?im=5"},{"id":"es90","name":"ES90","type":"電動房車","ext":"es90-ext","int":"es90-int","extSrc":"https://www.powermag.gr/el/nea/car-mazda","intSrc":"https://www.mk.co.kr/news/business/11262675"}]},{"id":"porsche","main":"保時捷","sub":"Porsche","en":"Porsche","country":"德國","logo":"assets/logo-porsche.png","models":[{"id":"911","name":"911","type":"跑車","ext":"911-ext","int":"911-int","extSrc":"https://wallpapercave.com/w/wp15593285","intSrc":"https://www.stuttcars.com/porsche-911-turbo-s-2016-pictures-gallery/"},{"id":"718-cayman","name":"718 Cayman","type":"跑車","ext":"718-cayman-ext","int":"718-cayman-int","extSrc":"https://bikyauto.com/porsche-718-cayman","intSrc":"https://carbuzz.com/cars/porsche/718-cayman/2016/photos-interior/"},{"id":"718-boxster","name":"718 Boxster","type":"敞篷跑車","ext":"718-boxster-ext","int":"718-boxster-int","extSrc":"https://www.stuttcars.com/porsche-718-boxster-s-2017-present/","intSrc":""},{"id":"taycan","name":"Taycan","type":"電動房車","ext":"taycan-ext","int":"taycan-int","extSrc":"https://configurator.porsche.com/en-CA/model/Y1ADE1?options=00482.0N5.0NC.0TD.1BK.1G8.1NY.1P0.1PE.1X1.1XF.1ZP.2C7.2D4.2JB.2W9.3B4.3FG.4A4.4D5.4F6.4GP.4I.4L6.4X4.5KA.5TH.6E1.6F4.6FJ.6GA.6I3.6JA.6K8.6NT.6RD.73I.79J.7AL.7K3.7UG.7X2.8JU.8LH.8T6.8VH.9JD.9M3.9VJ.9WT.9ZE.AFK.AVU.AVY.AZZ.BYE.EH2.F44.G1X.GH3.GM3.GT0.HM.I8L.J9K.KB4.KH5.KM2.L1Q.NJ2.NW2.P6U.Q2J.QJ4.QK3.QQ1.QR9.QW5.QZ6.UD1.UP1.UQ7.UX7.VC2.VF3.VR7.VT9","intSrc":"https://www.stuttcars.com/porsche-taycan-turbo-gt-2025-present/"},{"id":"panamera","name":"Panamera","type":"房車","ext":"panamera-ext","int":"panamera-int","extSrc":"https://www.papercitymag.com/culture/cars/porsche-panamera-revamped-sports-car-bigfoot-porsche-north-houston/","intSrc":"https://admin.yallamotor.com/ar/new-cars/amp/porsche/panamera-sport-turismo/turbo"},{"id":"macan","name":"Macan","type":"休旅車","ext":"macan-ext","int":"macan-int","extSrc":"","intSrc":"https://www.stuttcars.com/macan-electric-wins-multiple-awards/"},{"id":"cayenne","name":"Cayenne","type":"休旅車","ext":"cayenne-ext","int":"cayenne-int","extSrc":"https://CarBuzz.com/cars/porsche/cayenne/2025/photos-exterior/","intSrc":"https://www.motortrend.com/reviews/2019-porsche-cayenne-v-6-first-drive/photos"}]},{"id":"ferrari","main":"法拉利","sub":"Ferrari","en":"Ferrari","country":"義大利","logo":"assets/logo-ferrari.png","models":[{"id":"296-gtb","name":"296 GTB","type":"跑車","ext":"296-gtb-ext","int":"296-gtb-int","extSrc":"https://apmc.cat/apmc/ferrari-296-gtb-la-maxima-expressio-de-la-diversio-a-el-volant/","intSrc":"https://luxurypulse.com/sales/show/4381-ferrari-296-gtb-assetto-fiorano"},{"id":"sf90-stradale","name":"SF90 Stradale","type":"跑車","ext":"sf90-stradale-ext","int":"sf90-stradale-int","extSrc":"https://www.autogespot.com/index.php/ferrari-sf90-stradale/2021/09/09","intSrc":"https://formulaauto.dk/?p=757279"},{"id":"roma","name":"Roma","type":"跑車","ext":"roma-ext","int":"roma-int","extSrc":"https://www.llccars.co.uk/supercars/ferrari-roma-spider-hire","intSrc":"https://www.hotrod.com/cars/ferrari/roma/2025/photos/"},{"id":"portofino-m","name":"Portofino M","type":"敞篷跑車","ext":"portofino-m-ext","int":"portofino-m-int","extSrc":"https://www.autogespot.com/index.php/ferrari-portofino-m/2022/07/28","intSrc":"https://tcar.tv/article.php?infoid=5150&pmid=5/////////"},{"id":"812-superfast","name":"812 Superfast","type":"跑車","ext":"812-superfast-ext","int":"812-superfast-int","extSrc":"https://www.mansworldindia.com/web-stories/fastest-cars-in-india-mclaren-artura-lamborghini-aventador-ultimae-and-more","intSrc":"https://grailcar.co/cars/2018-ferrari-812-superfast-zff83cla9j0236181"},{"id":"12cilindri","name":"12Cilindri","type":"跑車","ext":"12cilindri-ext","int":"12cilindri-int","extSrc":"https://cars4starters.com.au/v12-ferrari-12cilindri-a-blast-from-the-past","intSrc":"https://www.autoexpress.co.uk/ferrari/12cilindri/363053/stunning-new-ferrari-12cilindri-confirms-theres-still-place-big-v12"},{"id":"purosangue","name":"Purosangue","type":"休旅車","ext":"purosangue-ext","int":"purosangue-int","extSrc":"https://www.topspeed.sk/novinky/nove-ferrari-purosangue-je-super-suv-s-v12-vykonom-725-koni-a-samovrazednymi-dverami/21758/galeria/13959/3/","intSrc":"https://www.lus.so/en/car/2026-ferrari-purosangue-fa0002/"},{"id":"daytona-sp3","name":"Daytona SP3","type":"跑車","ext":"daytona-sp3-ext","int":"daytona-sp3-int","extSrc":"https://wallpaperaccess.com/ferrari-daytona","intSrc":"https://www.km77.com/coches/ferrari/daytona/informacion?amp=1"},{"id":"f80","name":"F80","type":"跑車","ext":"f80-ext","int":"f80-int","extSrc":"https://www.hypercars.pro/news/ferrari-dominates-the-top-gear-awards-2026-with-f80-and-296-speciale","intSrc":"https://luxe.net/ferrari-f80-1200-ch-dinnovation-et-daudace"},{"id":"laferrari","name":"LaFerrari","type":"跑車","ext":"laferrari-ext","int":"laferrari-int","extSrc":"https://sizka.ru/ferrari/sportkar/","intSrc":"https://www.guideautoweb.com/en/makes/ferrari/laferrari/2014/gallery/?im=2"}]},{"id":"lamborghini","main":"藍寶堅尼","sub":"Lamborghini","en":"Lamborghini","country":"義大利","logo":"assets/logo-lamborghini.png","models":[{"id":"revuelto","name":"Revuelto","type":"跑車","ext":"revuelto-ext","int":"revuelto-int","extSrc":"http://www.lamborghinimiami.com/revuelto","intSrc":"https://clank.tentlan.net/view/kim-kardashian-natal-chart-horoscope-and-date-of-birth/"},{"id":"temerario","name":"Temerario","type":"跑車","ext":"temerario-ext","int":"temerario-int","extSrc":"https://www.supercars.net/blog/lamborghini-temerarios-aerodynamics/","intSrc":"https://www.carexpert.com.au/car-reviews/2027-lamborghini-temerario-review-quick-drive"},{"id":"urus","name":"Urus","type":"休旅車","ext":"urus-ext","int":"urus-int","extSrc":"https://www.topcar.tw/gallery/page/175","intSrc":"https://www.motortrend.com/news/configure-lamborghini-urus/photos"},{"id":"huracan","name":"Huracán","type":"跑車","ext":"huracan-ext","int":"huracan-int","extSrc":"https://www.lambocars.com/huracan-performante-image-gallery/","intSrc":"https://carbuzz.com/cars/lamborghini/huracan-evo/2023/"},{"id":"aventador","name":"Aventador","type":"跑車","ext":"aventador-ext","int":"aventador-int","extSrc":"","intSrc":"https://www.hotrod.com/cars/lamborghini/aventador/2022/photos"},{"id":"countach","name":"Countach","type":"跑車","ext":"countach-ext","int":"countach-int","extSrc":"https://www.motorauthority.com/news/auctions/page-3","intSrc":"https://picmasa.com/explore/who-is-the-founder-of-lamborghini"}]},{"id":"land-rover","main":"路虎","sub":"Land Rover","en":"Land Rover","country":"英國","logo":"assets/logo-land-rover.png","models":[{"id":"defender","name":"Defender","type":"休旅車","ext":"defender-ext","int":"defender-int","extSrc":"https://s2-lider.storyeditor.eu/unplugged/trendovi/land-rover-defender-od-radnog-terenca-do-digitalnog-statusa/","intSrc":"https://www.autocarindia.com/car-news/new-land-rover-defender-india-bound-in-late-2020-414366"},{"id":"discovery","name":"Discovery","type":"休旅車","ext":"discovery-ext","int":"discovery-int","extSrc":"https://www.landroverhuntclub.ca/blog/index.html","intSrc":""},{"id":"discovery-sport","name":"Discovery Sport","type":"休旅車","ext":"discovery-sport-ext","int":"discovery-sport-int","extSrc":"https://landrover-media.komliev.studio/resources/data/","intSrc":""},{"id":"range-rover","name":"Range Rover","type":"休旅車","ext":"range-rover-ext","int":"range-rover-int","extSrc":"https://www.cmotors.co.il/best-suv-in-israel/","intSrc":"https://www.goauto.com.au/s/83355.html"},{"id":"range-rover-sport","name":"Range Rover Sport","type":"休旅車","ext":"range-rover-sport-ext","int":"range-rover-sport-int","extSrc":"https://garagem360.com.br/range-rover-sport-2021/?utm_source=continue-lendo&utm_medium=share-bar&utm_campaign=recirculacao-interna","intSrc":"https://top-cars-dubai.com/rent-range-rover-dubai/tproduct/439203175-695977663211-range-rover-sport"},{"id":"range-rover-evoque","name":"Range Rover Evoque","type":"跨界休旅","ext":"range-rover-evoque-ext","int":"range-rover-evoque-int","extSrc":"https://driveboom.ru/specifications/country/uk/","intSrc":"https://poa.tv/land-rover/2019/range-rover-evoque-cabriolet-vivre-sans-toit-cest-pas-donne"},{"id":"range-rover-velar","name":"Range Rover Velar","type":"跨界休旅","ext":"range-rover-velar-ext","int":"range-rover-velar-int","extSrc":"https://m.auto.co.il/cars/land-rover/rover-velar/2025/","intSrc":"https://www.cargurus.com/Cars/2020-Land-Rover-Range-Rover-Velar-Price-c29175"}]},{"id":"mini","main":"迷你","sub":"MINI","en":"MINI","country":"英國","logo":"assets/logo-mini.png","models":[{"id":"cooper","name":"Cooper","type":"掀背車","ext":"cooper-ext","int":"cooper-int","extSrc":"","intSrc":"https://theweeklydriver.com/2024/12/the-greatest-movie-cars-of-all-time/"},{"id":"convertible","name":"Convertible","type":"敞篷車","ext":"convertible-ext","int":"convertible-int","extSrc":"https://www.motorbiscuit.com/9-best-convertibles-truecar-spring-2023/","intSrc":"https://graficos.gruporeforma.com/2023/01/06/autos-con-ediciones-de-aniversario-2023/"},{"id":"aceman","name":"Aceman","type":"電動跨界","ext":"aceman-ext","int":"aceman-int","extSrc":"https://motor-fan.jp/article/116480/","intSrc":"https://autogazette.de/mini/aceman/fahrberichte/mini-aceman-se-kleiner-stromer-macht-lust-auf-kurven-989434342.html"},{"id":"countryman","name":"Countryman","type":"跨界休旅","ext":"countryman-ext","int":"countryman-int","extSrc":"https://www.southherefordgarages.co.uk/mini/countryman/","intSrc":"https://www.Carsguide.com.au/car-news/new-mini-countryman-2020-detailed-refreshed-audi-q2-rival-drops-diesel-engines-79205"},{"id":"clubman","name":"Clubman","type":"旅行車","ext":"clubman-ext","int":"clubman-int","extSrc":"https://www.checkraka.com/car/mini/clubman/1445300","intSrc":"https://www.hotrod.com/cars/mini/clubman/2019/photos"},{"id":"paceman","name":"Paceman","type":"跨界休旅","ext":"paceman-ext","int":"paceman-int","extSrc":"https://www.conceptcarz.com/view/photo/1201770,23901/2015-mini-paceman_photo.aspx","intSrc":"https://www.carsensor-edge.net/catalog/mini/mini_paceman/F001M002/G007/"}]},{"id":"jaguar","main":"捷豹","sub":"Jaguar","en":"Jaguar","country":"英國","logo":"assets/logo-jaguar.png","models":[{"id":"f-pace","name":"F-Pace","type":"休旅車","ext":"f-pace-ext","int":"f-pace-int","extSrc":"https://wereviewcars.co.uk/review/2025-07-02/exploring-the-roads-less-traveled-a-budget-buyers-take-on-the-jaguar-f-pace-2023","intSrc":"https://www.cazoo.co.uk/cars-for-sale/79594094/"},{"id":"e-pace","name":"E-Pace","type":"跨界休旅","ext":"e-pace-ext","int":"e-pace-int","extSrc":"https://jaguar.borishof.ru/auto/jaguar-e-pace/gallery/","intSrc":"https://www.autoblog.nl/nieuws/kijk-zo-ziet-de-jaguar-e-pace-er-al-een-stuk-beter-uit-893626"},{"id":"i-pace","name":"I-Pace","type":"電動休旅","ext":"i-pace-ext","int":"i-pace-int","extSrc":"https://www.guideautoweb.com/en/galleries/56036/2021-jaguar-i-pace-new-infotainment-and-faster-charging/?im=2","intSrc":"https://www.comparasemplice.it/assicurazione-auto/brand/jaguar/i-pace"},{"id":"f-type","name":"F-Type","type":"跑車","ext":"f-type-ext","int":"f-type-int","extSrc":"https://login.writeup.app/steemit/@rajasaqiminhas/top-10-beautiful-and-fast-cars-in-the-world","intSrc":"https://www.chceauto.pl/jaguar-f-type-50-r-575km-2022-95102/foto10/"},{"id":"xf","name":"XF","type":"房車","ext":"xf-ext","int":"xf-int","extSrc":"https://clien.net/service/board/cm_car/11215124","intSrc":"https://qesot.com/cars/gr/product/41449/"},{"id":"xe","name":"XE","type":"房車","ext":"xe-ext","int":"xe-int","extSrc":"","intSrc":"https://www.roadkill.com/cars/jaguar/xe/2017/photos/"},{"id":"xj","name":"XJ","type":"房車","ext":"xj-ext","int":"xj-int","extSrc":"https://carolinajaguarclub.com/project/2009-present-jaguar-xj/","intSrc":"https://www.autoexpress.co.uk/jaguar/xj/61740/jaguar-xj-awd-pictures"}]}],"tab":"歐洲車"},{"id":"other","zh":"美國與其他地區","en":"USA & Others","brands":[{"id":"ford","main":"福特","sub":"Ford","en":"Ford","country":"美國","logo":"assets/logo-ford.png","models":[{"id":"f-150","name":"F-150","type":"皮卡","ext":"f-150-ext","int":"f-150-int","extSrc":"https://driv.ly/browse/Ford/F-150/2014/XLT","intSrc":"https://www.motortrend.com/news/2013-truck-the-of-the-year-contenders/photos"},{"id":"mustang","name":"Mustang","type":"跑車","ext":"mustang-ext","int":"mustang-int","extSrc":"https://carbuzz.com/cars/ford/mustang-coupe/2022/photos-exterior/","intSrc":"https://www.conceptcarz.com/view/photo/581450,18663/2012-ford-mustang-boss-302-laguna-seca_photo.aspx"},{"id":"focus","name":"Focus","type":"掀背車","ext":"focus-ext","int":"focus-int","extSrc":"https://www.arcqualitycars.co.uk/used/ford-focus-16-tdci-zetec-euro-5-s-s-5dr-in-wakefield-west-yorkshire/79671","intSrc":""},{"id":"ranger","name":"Ranger","type":"皮卡","ext":"ranger-ext","int":"ranger-int","extSrc":"https://night.tasracing.com.au/How-Much-Is-the-New-2024-Ford-Ranger-Midsize-Truck-1513018.html","intSrc":"https://uae.yallamotor.com/new-cars/amp/ford/ranger/2021/3-2l-wild-trak-4x4"},{"id":"puma","name":"Puma","type":"小型休旅","ext":"puma-ext","int":"puma-int","extSrc":"https://vineseka.weebly.com/","intSrc":"https://www.selectcarleasing.co.uk/car-leasing/reviews/ford/puma"},{"id":"kuga","name":"Kuga","type":"休旅車","ext":"kuga-ext","int":"kuga-int","extSrc":"https://www.garagerio.ch/actus/details/2878/www.garagerio.ch","intSrc":"https://www.4troxoi.gr/agora/oi-times-toy-neoy-ford-kuga-stin-ellada/"},{"id":"explorer","name":"Explorer","type":"七人座休旅","ext":"explorer-ext","int":"explorer-int","extSrc":"https://tinxe.vn/npi-20210821225828871","intSrc":"https://rpmweb.ca/actualites-et-chroniques/chroniques/vehicules-occasion/vehicules-doccasion-ford-explorer-de-2011-a-2019"},{"id":"expedition","name":"Expedition","type":"大型休旅","ext":"expedition-ext","int":"expedition-int","extSrc":"https://www.thecarconnection.com/photos/chevrolet_tahoe_2023","intSrc":"https://www.kimbercreekford.com/clp-2020-ford-expedition-pine-river-mn?form-action=submit-requestCustomLandingPageInfoResponsive1"},{"id":"bronco","name":"Bronco","type":"越野休旅","ext":"bronco-ext","int":"bronco-int","extSrc":"https://www.motorbiscuit.com/60-percent-ford-bronco-buyers-most-powerful-engine/","intSrc":"https://www.carscoops.com/2021/09/25-percent-of-ford-bronco-buyers-are-getting-it-with-a-manual-transmission/"},{"id":"bronco-sport","name":"Bronco Sport","type":"休旅車","ext":"bronco-sport-ext","int":"bronco-sport-int","extSrc":"","intSrc":"https://www.fordhuntley.com/ford/bronco-sport/"},{"id":"maverick","name":"Maverick","type":"皮卡","ext":"maverick-ext","int":"maverick-int","extSrc":"https://greencarjournal.com/pickups/is-the-maverick-pickup-your-best-first-car/","intSrc":""},{"id":"mustang-mach-e","name":"Mustang Mach-E","type":"電動休旅","ext":"mustang-mach-e-ext","int":"mustang-mach-e-int","extSrc":"https://www.flexcar.com/inventory/sf-bay-area/34832","intSrc":"https://autopress.vn/ford-mustang-mache-tay-choi-co-bap-moi-trong-lang-xe-dien-viet.html"},{"id":"transit","name":"Transit","type":"廂型車","ext":"transit-ext","int":"transit-int","extSrc":"https://gms4vans.com/test","intSrc":"https://allbizplan.ru/ford-transit-panel/"},{"id":"tourneo","name":"Tourneo","type":"廂型車","ext":"tourneo-ext","int":"tourneo-int","extSrc":"https://www.carblah.com/review/ford/tourneo/Mk2","intSrc":"https://www.espaciofurgo.com/ficha/ford-tourneo-connect/"}]},{"id":"hyundai","main":"現代","sub":"Hyundai","en":"Hyundai","country":"韓國","logo":"assets/logo-hyundai.png","models":[{"id":"elantra","name":"Elantra","type":"房車","ext":"elantra-ext","int":"elantra-int","extSrc":"https://dev.youngvic.org/2017-hyundai-elantra-review-ratings-specs-prices-and-photos-the/","intSrc":"https://www.conceptcarz.com/view/photo/2352951,28079/2018-hyundai-elantra_photo.aspx"},{"id":"tucson","name":"Tucson","type":"休旅車","ext":"tucson-ext","int":"tucson-int","extSrc":"https://hdpic.club/10560-hendaj-tucson-73-foto.html","intSrc":"https://www.shlomo.co.il/leasing/catalog/Hyundai-Tucson-Hybrid-Pure-1.6/GXWDD5G1GEV1PURE"},{"id":"santa-fe","name":"Santa Fe","type":"休旅車","ext":"santa-fe-ext","int":"santa-fe-int","extSrc":"https://mobilpublic.com/hyundai-santa-fe-osvojio-nagradu-za-najbolji-porodicni-automobil/","intSrc":"https://www.carcomplaints.com/news/2018/hyundai-santa-fe-steering-wheels-can-fall-off-recall.shtml"},{"id":"ioniq-5","name":"Ioniq 5","type":"電動車","ext":"ioniq-5-ext","int":"ioniq-5-int","extSrc":"https://www.reportera.co.kr/car/ioniq5-may-discount/?amp=1","intSrc":"https://www.townehyundai.com/research/hyundai-ioniq-5.htm"},{"id":"i10","name":"i10","type":"都會小車","ext":"i10-ext","int":"i10-int","extSrc":"https://org1.hyundai.com/template_ar/ar/find-a-car/i10/highlights","intSrc":"https://qesot.com/cars/en/product/53196/"},{"id":"i20","name":"i20","type":"掀背小車","ext":"i20-ext","int":"i20-int","extSrc":"https://carbuy.co.il/%D7%A8%D7%9B%D7%91-%D7%97%D7%93%D7%A9-0-%D7%A7-%D7%9E/2016-%D7%99%D7%95%D7%A0%D7%93%D7%90%D7%99-i20-%D7%90%D7%95%D7%98%D7%95-1-4-%D7%9C%D7%99%D7%98%D7%A8","intSrc":"https://www.motorbeam.com/2020-hyundai-i20-interior-revealed/"},{"id":"i30","name":"i30","type":"掀背車","ext":"i30-ext","int":"i30-int","extSrc":"https://car-brands.netlify.app/hyundai-new-generation-i30-2-wallpapers","intSrc":"https://www.wandaloo.com/photo/hyundai/i30/hyundai-i30-new-look/478.html"},{"id":"sonata","name":"Sonata","type":"房車","ext":"sonata-ext","int":"sonata-int","extSrc":"https://www.test.guideautoweb.com/galeries/49711/voici-la-nouvelle-hyundai-sonata-2020/","intSrc":"https://org1.hyundai.com/template_ar/ar/find-a-car/sonata-turbo/highlights"},{"id":"venue","name":"Venue","type":"小型休旅","ext":"venue-ext","int":"venue-int","extSrc":"https://wallpaperaccess.com/hyundai-venue-2020","intSrc":"https://jweasytech.com/2026/08/08/i-drove-the-subaru-crosstrek-and-hyundai-venue-for-a-week-heres-the-sub-40k-suv-id-buy-with-my-own-money/"},{"id":"kona","name":"Kona","type":"小型休旅","ext":"kona-ext","int":"kona-int","extSrc":"https://www.test.guideautoweb.com/galeries/44858/le-hyundai-kona-2018-ajoute-son-grain-de-cafe/?im=20","intSrc":"https://www.cargurus.com/research/2026-Hyundai-Kona-c34238"},{"id":"palisade","name":"Palisade","type":"七人座休旅","ext":"palisade-ext","int":"palisade-int","extSrc":"https://www.hyundai.com/worldwide/en/newsroom/detail/0000000047","intSrc":""},{"id":"santa-cruz","name":"Santa Cruz","type":"皮卡","ext":"santa-cruz-ext","int":"santa-cruz-int","extSrc":"https://da.actualidadmotor.com/hyundai-santa-cruz-pick-ups-moda/","intSrc":""},{"id":"ioniq-6","name":"Ioniq 6","type":"電動房車","ext":"ioniq-6-ext","int":"ioniq-6-int","extSrc":"https://www.wetteri.fi/uudet-autot/hyundai/hyundai-ioniq-6-mallisto-uudistuu","intSrc":"https://theevreport.com/test-drive-2025-hyundai-ioniq-6"},{"id":"ioniq-9","name":"Ioniq 9","type":"電動七人座","ext":"ioniq-9-ext","int":"ioniq-9-int","extSrc":"https://carsbase.com/photo/hyundai/hyundai-ioniq-9-pic-207597.html","intSrc":"https://www.tynan.com.au/models/ioniq-9"},{"id":"staria","name":"Staria","type":"廂型車","ext":"staria-ext","int":"staria-int","extSrc":"https://www.hyundai.com/my/en/find-a-car/staria-2021/exterior","intSrc":"https://auto.levcar125.ru/koreya/hyundai_staria_tourer_11_seater_1598_2024_6vel12uein5jwo.html"}]},{"id":"kia","main":"起亞","sub":"Kia","en":"Kia","country":"韓國","logo":"assets/logo-kia.png","models":[{"id":"sportage","name":"Sportage","type":"休旅車","ext":"sportage-ext","int":"sportage-int","extSrc":"https://songscribe.ru/foto/sportaj/2021/goda","intSrc":"https://wallup.net/preview/?wallpaper=2016-cars-kia-sportage-suv-26"},{"id":"sorento","name":"Sorento","type":"休旅車","ext":"sorento-ext","int":"sorento-int","extSrc":"https://econmingle.com/car/hybrid-market-share-in-2024/","intSrc":"https://www.kia.ca/fr/vehicles/sorento/hev/gallery"},{"id":"k5","name":"K5","type":"房車","ext":"k5-ext","int":"k5-int","extSrc":"https://carlook.net/vin/v/5XXG34J24MG007177-2021-kia-k5-83d","intSrc":"https://blog.idaoffice.org/es/posts/realizamos-un-torneo-relampago-entre-el-kia-k5-2-5-y-el-toyota-camry-mas-vendido/"},{"id":"ev6","name":"EV6","type":"電動車","ext":"ev6-ext","int":"ev6-int","extSrc":"https://www.caradviser.io/en/catalogue/kia-ev6-2/","intSrc":"https://www.dibsystems.com/?d=491608815"},{"id":"picanto","name":"Picanto","type":"都會小車","ext":"picanto-ext","int":"picanto-int","extSrc":"https://cochescarrerasymas.blogspot.com/2019/09/ventas-agosto-2019-colombia-el-kia.html","intSrc":"https://www.autoscout24.de/auto/kia/kia-picanto/"},{"id":"ceed","name":"Ceed","type":"掀背車","ext":"ceed-ext","int":"ceed-int","extSrc":"https://yorumoto.com/kia-ceed-2019-834347","intSrc":"https://www.thecarexpert.co.uk/128479-2/"},{"id":"k4","name":"K4","type":"房車","ext":"k4-ext","int":"k4-int","extSrc":"https://autoexpert.com.au/posts/kia-k4","intSrc":"https://www.kiaofdaphne.com/blog/comparing-the-2026-kia-k4-hatchback-and-sedan-which-model-fits-your-driving-needs"},{"id":"stonic","name":"Stonic","type":"小型休旅","ext":"stonic-ext","int":"stonic-int","extSrc":"","intSrc":"https://www.autoreview.nl/nieuws/id/29619/vernieuwde-kia-stonic-in-prijs-verlaagd"},{"id":"seltos","name":"Seltos","type":"小型休旅","ext":"seltos-ext","int":"seltos-int","extSrc":"https://www.gaadihub.com/new-cars/kia/seltos","intSrc":"https://www.bertogdenharlingenkia.com/inventory/new-2027-kia-seltos-ex-fwd-4d-sport-utility-kndec3d30v5023582/"},{"id":"niro","name":"Niro","type":"休旅車","ext":"niro-ext","int":"niro-int","extSrc":"","intSrc":"https://www.centuryautoleasing.com/lease/2019-kia-niro"},{"id":"telluride","name":"Telluride","type":"七人座休旅","ext":"telluride-ext","int":"telluride-int","extSrc":"https://www.kiaofdaphne.com/blog/kia-telluride-vs-chevy-traverse-daphne-which-suv-fits-your-family","intSrc":"https://dvizik.com/kia/telluride/photo/"},{"id":"carnival","name":"Carnival","type":"七人座廂型車","ext":"carnival-ext","int":"carnival-int","extSrc":"https://www.kiamotors.com.kh/page/model_description/2","intSrc":"https://tunel.az/catalog/kia/carnival/kia-carnival-iv-facelift-2023/4781c665-a5a3-4d28-863b-16eccc4ab3fd"},{"id":"ev3","name":"EV3","type":"電動休旅","ext":"ev3-ext","int":"ev3-int","extSrc":"https://newautopost.co.kr/auto-newsroom/article/94356/","intSrc":"https://www.comparativadecoches.com/fr/hyundai-kona-electric-vs-kia-ev3-vs-jeep-avenger-quel-suv-b-electrique-offre-la-meilleure-autonomie-et-la-recharge-rapide-pour-moins-de-40-000-e-en-2026/"},{"id":"ev9","name":"EV9","type":"電動七人座","ext":"ev9-ext","int":"ev9-int","extSrc":"https://clicknoticias.ar/2024/03/10/las-mujeres-eligieron-el-auto-del-ano-mundial-2024-es-un-suv-electrico/","intSrc":"https://www.kiaofdaphne.com/blog/2026-kia-ev9-in-daphne-al-charging-range-and-family-utility"}]},{"id":"tesla","main":"特斯拉","sub":"Tesla","en":"Tesla","country":"美國","logo":"assets/logo-tesla.png","models":[{"id":"model-3","name":"Model 3","type":"電動房車","ext":"model-3-ext","int":"model-3-int","extSrc":"https://www.carfinderzone.com/cars-for-sale/tesla/model-3/?e=miss","intSrc":"https://www.keralalives.in/2022/11/all-new-tesla-model-3-refresh-coming.html?m=1"},{"id":"model-y","name":"Model Y","type":"電動休旅","ext":"model-y-ext","int":"model-y-int","extSrc":"https://www.pcauto.com/my/cars/tesla/model-y/official-images","intSrc":"https://www.drivingelectric.com/reviews/40938/2021-tesla-model-y-uk-review-pictures"},{"id":"model-s","name":"Model S","type":"電動房車","ext":"model-s-ext","int":"model-s-int","extSrc":"https://www.findmyelectric.com/listings/2015-tesla-model-s-85d-162996/","intSrc":"https://all-car-news.com/de-voordelen-van-een-slim-dashboard-in-de-auto/"},{"id":"cybertruck","name":"Cybertruck","type":"電動皮卡","ext":"cybertruck-ext","int":"cybertruck-int","extSrc":"https://displate.com/displate/7369552","intSrc":""},{"id":"model-x","name":"Model X","type":"電動休旅","ext":"model-x-ext","int":"model-x-int","extSrc":"https://harritarkka.com/?h=499659315","intSrc":""}]},{"id":"jeep","main":"吉普","sub":"Jeep","en":"Jeep","country":"美國","logo":"assets/logo-jeep.png","models":[{"id":"wrangler","name":"Wrangler","type":"越野車","ext":"wrangler-ext","int":"wrangler-int","extSrc":"https://www.jlwranglerforums.com/forum/threads/need-help-33s-no-lift-on-2018-4-door.48911/","intSrc":"https://www.carscoops.com/2019/09/nhtsa-investigating-jeep-wrangler-over-poor-frame-welds/"},{"id":"grand-cherokee","name":"Grand Cherokee","type":"休旅車","ext":"grand-cherokee-ext","int":"grand-cherokee-int","extSrc":"https://www.automaistv.com.br/jeep-grand-cherokee-l-sete-lugares/","intSrc":"https://www.wyborkierowcow.pl/uzywany-jeep-grand-cherokee-wk2-2010-2021-opinie-dane-techniczne-typowe-usterki/"},{"id":"cherokee","name":"Cherokee","type":"休旅車","ext":"cherokee-ext","int":"cherokee-int","extSrc":"https://carsspaces.blogspot.com/2013/04/jeep-baptizes-new-cherokee-as-zi-you.html","intSrc":"https://carbuzz.com/cars/jeep/cherokee/2014/"},{"id":"compass","name":"Compass","type":"跨界休旅","ext":"compass-ext","int":"compass-int","extSrc":"https://studios-barbadine.fr/da/Langtidsleje-af-bil-i-Guadeloupe/","intSrc":"https://GoAuto.com.au/new-models/jeep/compass/updated-jeep-compass-range-sends-price-8100-north/2020-06-11/83055.html"},{"id":"renegade","name":"Renegade","type":"跨界休旅","ext":"renegade-ext","int":"renegade-int","extSrc":"","intSrc":"https://JeepTruckIMAGE.web.app/jeep-renegade-2017-interior.html"},{"id":"gladiator","name":"Gladiator","type":"皮卡","ext":"gladiator-ext","int":"gladiator-int","extSrc":"https://www.test.guideautoweb.com/galeries/80405/acheteriez-vous-une-garantie-prolongee-a-2-700-pour-un-jeep-gladiator-rubicon-2021/?im=2","intSrc":"https://carmount4wd.com/vehicle_brand/jeep/"},{"id":"wagoneer","name":"Wagoneer","type":"休旅車","ext":"wagoneer-ext","int":"wagoneer-int","extSrc":"https://www.automaistv.com.br/destaque/jeep-mais-rapido-da-historia-e-lancado-mas-parece-um-land-rover/","intSrc":"https://levolant.jp/2021/03/13/187910/"},{"id":"avenger","name":"Avenger","type":"跨界休旅","ext":"avenger-ext","int":"avenger-int","extSrc":"https://www.topspeed.sk/novinky/stellantis-meni-plany-jeep-zacina-predavat-benzinovy-avenger-aj-v-statoch-kde-nemal-byt-dostupny/23482","intSrc":"https://en.actualidadmotor.com/jeep-avenger-amplia-gama-termica/"}]},{"id":"cadillac","main":"凱迪拉克","sub":"Cadillac","en":"Cadillac","country":"美國","logo":"assets/logo-cadillac.png","models":[{"id":"ct5","name":"CT5","type":"房車","ext":"ct5-ext","int":"ct5-int","extSrc":"https://news.cadillacarabia.com/en/cadillac/newsroom.detail.html/Pages/news/me/en/2023/Cadillac/09-13-2025-cadillac-ct5.html","intSrc":""},{"id":"escalade","name":"Escalade","type":"休旅車","ext":"escalade-ext","int":"escalade-int","extSrc":"https://www.x-row-deeps.com/archives/3989","intSrc":""},{"id":"xt5","name":"XT5","type":"休旅車","ext":"xt5-ext","int":"xt5-int","extSrc":"https://www.planetcarsz.com/noticias-de-carros/novo-cadillac-xt5-chega-a-europa-para-encarar-o-bmw-x5","intSrc":"https://www.applewoodcadillac.com/en/news/view/2025-cadillac-xt5-buying-guide-and-detailed-specs/135436"},{"id":"xt6","name":"XT6","type":"休旅車","ext":"xt6-ext","int":"xt6-int","extSrc":"https://www.planetcarsz.com/carros/cadillac-xt6-2020","intSrc":"https://www.kolesa.ru/news/krossover-cadillac-xt6-skromno-obnovilsia-na-fone-provalnyx-prodaz"},{"id":"lyriq","name":"LYRIQ","type":"電動休旅","ext":"lyriq-ext","int":"lyriq-int","extSrc":"https://flatout.com.br/as-6-horas-de-interlagos-mustang-dark-horse-no-brasil-e-mais/","intSrc":"https://gmauthority.com/blog/2021/04/here-are-the-specs-for-the-2023-cadillac-lyriq/"},{"id":"celestiq","name":"CELESTIQ","type":"電動房車","ext":"celestiq-ext","int":"celestiq-int","extSrc":"https://capitulouno.shop/?c=492047315","intSrc":"https://sl.actualidadmotor.com/cadillac-celestiq-serijska-razli%C4%8Dica-potrjuje-svojo-tehnologijo/"},{"id":"optic","name":"OPTIC","type":"電動休旅","ext":"optic-ext","int":"optic-int","extSrc":"https://www.cargurus.com/research/articles/2025-cadillac-optiq-pricing-specs-release-date","intSrc":"https://www.autoblog.com/features/cadillac-optiq-interior-revealed-before-beijing-auto-show-debut"},{"id":"vistiq","name":"VISTIQ","type":"電動休旅","ext":"vistiq-ext","int":"vistiq-int","extSrc":"https://gmauthority.com/blog/2026/01/2026-cadillac-vistiq-gets-second-price-increase/","intSrc":"https://www.carexpert.com.au/car-news/cadillac-locks-in-more-luxury-evs-for-australia"}]},{"id":"smart","main":"斯瑪特","sub":"Smart","en":"Smart","country":"德國","logo":"assets/logo-smart.png","models":[{"id":"fortwo","name":"Fortwo","type":"雙門微型車","ext":"fortwo-ext","int":"fortwo-int","extSrc":"https://carbuzz.com/cars/smart/fortwo/2016/photos-exterior/","intSrc":"https://carbuzz.com/cars/smart/fortwo/2016/photos-interior/"},{"id":"forfour","name":"Forfour","type":"四門掀背車","ext":"forfour-ext","int":"forfour-int","extSrc":"https://automoto.ua/uk/bu-avto/evropa/italiya/smart-forfour-2019-111239216.html","intSrc":"https://www.whatcar.com/news/2016-smart-brabus-forfour-review/n14240"},{"id":"roadster","name":"Roadster","type":"雙門跑車","ext":"roadster-ext","int":"roadster-int","extSrc":"https://www.carthrottle.com/news/mid-engined-cars-under-10000","intSrc":"https://qesot.com/cars/bg/product/14883/"},{"id":"hashtag-1","name":"#1","type":"電動休旅","ext":"hashtag-1-ext","int":"hashtag-1-int","extSrc":"https://autotrader.co.nz/car-reviews/forbidden-fruit-which-evs-dont-we-get-in-nz","intSrc":"https://www.motoringresearch.com/car-news/smart-electric-compact-suv/"},{"id":"hashtag-3","name":"#3","type":"電動轎跑休旅","ext":"hashtag-3-ext","int":"hashtag-3-int","extSrc":"https://abertoatedemadrugada.com/search?updated-max=2023-12-09T14%3A30%3A00Z&max-results=7&reverse-paginate=true&start=448&by-date=false","intSrc":"https://www.regeljelease.nl/voertuig/smart-3-2026-elektrisch-904393"},{"id":"hashtag-5","name":"#5","type":"電動休旅","ext":"hashtag-5-ext","int":"hashtag-5-int","extSrc":"https://www.goingelectric.de/tag/smart/","intSrc":"https://www.motorone.gr/afieroma/e-nimerosou-2025/e-nimerosou-2025-smart-5/"}]}],"tab":"美國與其他"}];
+var app = document.getElementById('app');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var PAGES=(function(){
+  function sec(id){
+    for(var i=0;i<DATA.length;i++)if(DATA[i].id===id)return DATA[i];
+    return null;
+  }
+  var europe=sec('europe'),japan=sec('japan'),other=sec('other');
+  function pick(s,ids){
+    return ids.map(function(id){
+      for(var i=0;i<s.brands.length;i++)if(s.brands[i].id===id)return s.brands[i];
+      return null;
+    }).filter(Boolean);
+  }
+  return [
+    {id:'europe',zh:'歐洲車',en:'Europe',tab:'歐洲車',bar:'var(--europe)',
+     groups:[{sec:europe,brands:europe.brands}]},
+    {id:'japan-usa-other',zh:'日本車、美國車及其他',en:'Japan, USA & Others',tab:'日本車、美國車及其他',
+     bar:'linear-gradient(90deg,var(--japan) 50%,var(--other) 50%)',
+     groups:[{sec:japan,brands:pick(japan,['toyota','honda','nissan','suzuki','mazda','subaru','lexus','mitsubishi','daihatsu'])},
+             {sec:other,brands:pick(other,['ford','hyundai','kia','tesla','jeep','cadillac','smart'])}]}
+  ];
+})();
+function findBrand(id){
+  for(var i=0;i<PAGES.length;i++){
+    var groups=PAGES[i].groups;
+    for(var g=0;g<groups.length;g++){
+      var brands=groups[g].brands;
+      for(var j=0;j<brands.length;j++)
+        if(brands[j].id===id)return{sec:groups[g].sec,brand:brands[j]};
+    }
+  }
+  return null;
+}
+function pageCount(page){
+  var n=0; page.groups.forEach(function(g){n+=g.brands.length;}); return n;
+}
+var homePage=0;
+/* Taiwan-accent female-voice readout: pre-recorded clips, all in
+   the same voice — brand tap = Chinese name exactly as written on
+   the button, then the English name; model tap = English name.
+
+   GitHub Pages package: the 424 clips and 32 logos are merged into
+   .bin packs (4-byte big-endian header length, a JSON header mapping
+   key -> [offset,length], then the original file bytes back to
+   back — the same format as the model-photo packs below) so the
+   upload stays small. One brand-voice pack (all 32 brands' Chinese
+   + English clips) and one logo pack load with the home page; each
+   brand's model voices load only when that brand page opens.
+
+   Playback is unchanged from the Space version: one persistent
+   <audio> element plays inside the tap handler and chains Chinese
+   -> English on its ended event; clips play from in-memory blob
+   URLs split out of the packs. No Web Audio, no mass prefetch, so a
+   tap never queues behind hundreds of requests, and rapid taps just
+   restart the single player under a fresh token. Finger-down primes
+   the player with the tap's first clip so the click only plays. */
+var binPacks={};
+function loadBin(url,cb){
+  var entry=binPacks[url];
+  if(entry){
+    if(entry.state==='ready'){ cb(entry); return; }
+    if(entry.state==='failed'){ cb(null); return; }
+    entry.waiting.push(cb); return;
+  }
+  entry={state:'loading',header:null,buf:null,base:0,urls:{},
+         waiting:[cb],tries:0};
+  binPacks[url]=entry;
+  var attempt=function(){
+    entry.tries++;
+    var xhr=new XMLHttpRequest();
+    xhr.open('GET',url,true);
+    xhr.responseType='arraybuffer';
+    xhr.onload=function(){
+      if(xhr.status!==200&&xhr.status!==0){ fail(); return; }
+      try{
+        var buf=xhr.response;
+        var hlen=new DataView(buf).getUint32(0,false);
+        var bytes=new Uint8Array(buf,4,hlen), hj='';
+        for(var i=0;i<bytes.length;i+=8192)
+          hj+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+        entry.header=JSON.parse(hj);
+        entry.buf=buf; entry.base=4+hlen; entry.state='ready';
+        var waiting=entry.waiting; entry.waiting=[];
+        waiting.forEach(function(fn){ fn(entry); });
+      }catch(e){ fail(); }
+    };
+    xhr.onerror=fail;
+    xhr.send();
+  };
+  var fail=function(){
+    if(entry.tries<2){ setTimeout(attempt,800); return; }
+    entry.state='failed';
+    var waiting=entry.waiting; entry.waiting=[];
+    waiting.forEach(function(fn){ fn(null); });
+  };
+  attempt();
+}
+function binUrl(entry,key,type){
+  if(!entry||!entry.header[key])return null;
+  if(entry.urls[key])return entry.urls[key];
+  var off=entry.header[key][0], len=entry.header[key][1];
+  var url=URL.createObjectURL(new Blob(
+    [new Uint8Array(entry.buf,entry.base+off,len)],{type:type}));
+  entry.urls[key]=url;
+  return url;
+}
+function clipReadyUrl(clip){
+  var entry=binPacks[clip.pack];
+  if(entry&&entry.state==='ready')
+    return binUrl(entry,clip.key,'audio/mpeg');
+  return null;
+}
+/* resolve a clip to its blob URL; the callback is synchronous when
+   the pack is already in memory, so play() stays inside the tap */
+function resolveClip(clip,cb){
+  var url=clipReadyUrl(clip);
+  if(url){ cb(url); return; }
+  loadBin(clip.pack,function(entry){
+    cb(entry?binUrl(entry,clip.key,'audio/mpeg'):null);
+  });
+}
+var voiceToken=0, primedSrc=null, voiceUnlocked=false;
+var voicePlayer=new Audio();
+voicePlayer.preload='auto';
+/* If a tap lands before its voice pack has arrived, playing this
+   silent clip inside the tap unlocks the element on iOS, so the
+   real clip can start the moment the pack lands instead of being
+   refused for playing outside a user gesture. */
+var SILENT_SRC='data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYzLjE2LjEwMAAAAAAAAAAAAAAA//OExAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAwAAYGBgYGBgYGBgYGBgYGBgYICAgICAgICAgICAgICAgICAoKCgoKCgoKCgoKCgoKCgoMDAwMDAwMDAwMDAwMDAwMDA4ODg4ODg4ODg4ODg4ODg4OD/////////////////////AAAAAExhdmM2My4yNAAAAAAAAAAAAAAAAALzwAAAAAAAAAMArPr8cwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+function unlockVoice(){
+  if(voiceUnlocked)return;
+  voiceUnlocked=true;
+  voicePlayer.onended=null;
+  voicePlayer.onerror=null;
+  try{
+    voicePlayer.src=SILENT_SRC;
+    var p=voicePlayer.play();
+    if(p&&p.catch)p.catch(function(){ voiceUnlocked=false; });
+  }catch(e){ voiceUnlocked=false; }
+}
+/* finger down: make sure the pack is loading, and preload the first
+   clip into the player itself when it is idle, so the click a moment
+   later only has to play */
+function primeVoice(clips){
+  if(!clips.length)return;
+  clips.forEach(function(clip){ loadBin(clip.pack,function(){}); });
+  var url=clipReadyUrl(clips[0]);
+  if(url){
+    if(voicePlayer.paused&&primedSrc!==url){
+      primedSrc=url;
+      voicePlayer.src=url;
+      try{voicePlayer.load();}catch(e){}
+    }
+  }else if(voicePlayer.paused){
+    unlockVoice();
+  }
+}
+function stopVoice(){
+  voiceToken++;
+  primedSrc=null;
+  voicePlayer.onended=null;
+  voicePlayer.onerror=null;
+  try{voicePlayer.pause();}catch(e){}
+}
+function playVoice(clips){
+  if(!clips.length)return;
+  var token=++voiceToken,idx=0;
+  var playNext=function(){
+    if(token!==voiceToken||idx>=clips.length)return;
+    var clip=clips[idx++];
+    if(idx===1&&!clipReadyUrl(clip))unlockVoice();
+    resolveClip(clip,function(url){
+      if(token!==voiceToken)return;
+      if(!url){ playNext(); return; }
+      voicePlayer.onended=function(){ if(token===voiceToken)playNext(); };
+      voicePlayer.onerror=function(){ if(token===voiceToken)playNext(); };
+      if(primedSrc===url&&voicePlayer.readyState>0){
+        /* already loaded into the player on finger-down: just play */
+        try{ if(voicePlayer.ended||voicePlayer.currentTime>0.05)voicePlayer.currentTime=0; }catch(e){}
+      }else{
+        voicePlayer.src=url;
+      }
+      primedSrc=null;
+      var p=null;
+      try{ p=voicePlayer.play(); }catch(e){}
+      voiceUnlocked=true;
+      if(p&&p.catch)p.catch(function(){
+        /* play() was refused or interrupted before data arrived:
+           retry once as soon as the clip can play */
+        if(token!==voiceToken||voicePlayer.paused===false)return;
+        var retry=function(){
+          voicePlayer.removeEventListener('canplay',retry);
+          if(token!==voiceToken)return;
+          var p2=null;
+          try{ p2=voicePlayer.play(); }catch(e){}
+          if(p2&&p2.catch)p2.catch(function(){});
+        };
+        if(voicePlayer.readyState<3)voicePlayer.addEventListener('canplay',retry);
+        else retry();
+      });
+    });
+  };
+  playNext();
+}
+var BRAND_VOICE_PACK='assets/voice-brand.bin?v=1';
+var LOGO_PACK='assets/logo-pack.bin?v=1';
+function brandVoiceClips(b){
+  /* The pack holds the exact clips the Space version plays: brand
+     names re-recorded inside a full Chinese sentence and trimmed
+     out (lone names were read as the foreign brand), Taiwan-accent
+     female voice for English, and the later single-clip fixes —
+     本田/起亞/日產 zh and Subaru/Hyundai en re-recorded with the
+     same voice, Mazda en re-recorded with an American female voice
+     (MAHZ-duh) because the Chinese voice devoiced the z. */
+  return [{pack:BRAND_VOICE_PACK,key:b.id+'-zh'},
+          {pack:BRAND_VOICE_PACK,key:b.id+'-en'}];
+}
+function modelVoicePackUrl(b){ return 'assets/voice-'+b.id+'.bin?v=1'; }
+function modelVoiceClip(b,m){
+  /* all 360 model names recorded in English inside an English
+     sentence and trimmed out, so foreign names keep English
+     pronunciation */
+  return {pack:modelVoicePackUrl(b),key:m.id};
+}
+function speakBrand(b){ playVoice(brandVoiceClips(b)); }
+function speakModel(b,m){ playVoice([modelVoiceClip(b,m)]); }
+/* home page: brand voices + logos load up front, so a brand tap
+   speaks at once; model voices wait for their brand page */
+function ensureHomePacks(){
+  loadBin(BRAND_VOICE_PACK,function(){});
+  applyLogos();
+}
+function applyLogos(){
+  loadBin(LOGO_PACK,function(entry){
+    if(!entry)return;
+    app.querySelectorAll('img[data-logo]').forEach(function(img){
+      var url=binUrl(entry,img.getAttribute('data-logo'),'image/png');
+      if(url&&img.getAttribute('src')!==url)img.src=url;
+    });
+  });
+}
+/* Model photos are packed one file per brand (assets/pack-<brand>.bin:
+   4-byte big-endian header length, a JSON header mapping
+   "<model>-ext"/"<model>-int" to [offset,length], then the original
+   JPEG bytes back to back). 708 loose photos became 32 packs so the
+   published file count stays under the public-link limit; the voice
+   clips and logos stay as their original files, untouched, so tapping
+   a brand or a model still plays at once from the same single audio
+   element. A pack is fetched only when its brand page (or a model
+   page of that brand) opens, split into blob URLs for the <img>s,
+   and kept for the last few brands visited. Plain XHR + Blob URLs
+   work on the old iPad (iPadOS 16.7); no new syntax, no web fonts. */
+var packCache={}, packOrder=[], packPageBrand=null;
+function loadPack(brandId,cb){
+  var entry=packCache[brandId];
+  if(entry){
+    if(entry.urls){
+      var at=packOrder.indexOf(brandId);
+      if(at>-1){ packOrder.splice(at,1); packOrder.push(brandId); }
+      cb(entry.urls); return;
+    }
+    entry.waiting.push(cb); return;
+  }
+  entry={urls:null,waiting:[cb],tries:0};
+  packCache[brandId]=entry;
+  var attempt=function(){
+    entry.tries++;
+    var xhr=new XMLHttpRequest();
+    xhr.open('GET','assets/pack-'+brandId+'.bin?v=1',true);
+    xhr.responseType='arraybuffer';
+    xhr.onload=function(){
+      if(xhr.status!==200&&xhr.status!==0){ fail(); return; }
+      try{
+        var buf=xhr.response;
+        var hlen=new DataView(buf).getUint32(0,false);
+        var bytes=new Uint8Array(buf,4,hlen), hj='';
+        for(var i=0;i<bytes.length;i+=8192)
+          hj+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+        var header=JSON.parse(hj), base=4+hlen, urls={};
+        for(var key in header){
+          var off=header[key][0], len=header[key][1];
+          urls[key]=URL.createObjectURL(
+            new Blob([new Uint8Array(buf,base+off,len)],{type:'image/jpeg'}));
+        }
+        entry.urls=urls;
+        packOrder.push(brandId);
+        /* keep only the last 3 brands' photos in memory */
+        while(packOrder.length>3){
+          var oldId=packOrder.shift(), old=packCache[oldId];
+          if(old&&old.urls){
+            for(var k in old.urls)URL.revokeObjectURL(old.urls[k]);
+          }
+          delete packCache[oldId];
+        }
+        var waiting=entry.waiting; entry.waiting=[];
+        waiting.forEach(function(fn){ fn(urls); });
+      }catch(e){ fail(); }
+    };
+    xhr.onerror=fail;
+    xhr.send();
+  };
+  var fail=function(){
+    if(entry.tries<2){ setTimeout(attempt,800); return; }
+    delete packCache[brandId];
+    var waiting=entry.waiting; entry.waiting=[];
+    waiting.forEach(function(fn){ fn(null); });
+  };
+  attempt();
+}
+/* fill every pack photo placeholder currently on the page */
+function applyPack(brandId){
+  packPageBrand=brandId;
+  loadPack(brandId,function(urls){
+    /* the reader may have moved on to another brand meanwhile */
+    if(!urls||packPageBrand!==brandId)return;
+    app.querySelectorAll('img[data-pack]').forEach(function(img){
+      var url=urls[img.getAttribute('data-pack')];
+      if(url&&img.getAttribute('src')!==url){
+        img.onload=function(){ img.classList.add('ready'); };
+        img.src=url;
+        if(img.complete&&img.naturalWidth)img.classList.add('ready');
+      }
+    });
+  });
+}
+function renderHome(){
+  packPageBrand=null;
+  var h='<div class="home">'
+    +'<nav class="tabs" aria-label="地區">';
+  PAGES.forEach(function(page,i){
+    h+='<button class="tab'+(i===homePage?' on':'')+'" data-page="'+i+'" aria-selected="'+(i===homePage)+'">'
+      +esc(page.tab||page.zh)+'<span class="n">'+pageCount(page)+'</span></button>';
+  });
+  h+='</nav><div class="pager" id="pager" aria-label="品牌分頁，左右滑動">';
+  PAGES.forEach(function(page){
+    h+='<section class="page" aria-label="'+esc(page.zh)+'"><div class="region-head">'
+      +'<span class="bar" style="background:'+page.bar+'"></span>'
+      +'<h2>'+esc(page.zh)+'</h2><span class="en">'+esc(page.en)+'</span>'
+      +'<span class="order">依銷量與知名度排序</span></div><div class="brand-grid">';
+    page.groups.forEach(function(group){
+      group.brands.forEach(function(b,i){
+        h+='<button class="brand-btn" style="--rc:var(--'+group.sec.id+')" data-brand="'+esc(b.id)+'" aria-label="'+esc(b.main)+' '+esc(b.en)+'">'
+          +'<span class="rank">'+(i+1)+'</span>'
+          +'<span class="logo-box"><img data-logo="'+esc(b.id)+'" alt="'+esc(b.en)+' Logo"></span>'
+          +'<span class="bname">'+esc(b.main)+'</span>'
+          +'<span class="bsub'+(b.en.length>=9?' long':'')+'">'+esc(b.en)+'</span></button>';
+      });
+    });
+    h+='</div></section>';
+  });
+  h+='</div></div>';
+  app.innerHTML=h;
+  applyLogos();
+  var pager=document.getElementById('pager');
+  var tabs=app.querySelectorAll('.tab');
+  function setPage(i){
+    homePage=Math.max(0,Math.min(PAGES.length-1,i));
+    tabs.forEach(function(el,j){
+      el.classList.toggle('on',j===homePage);
+      el.setAttribute('aria-selected',String(j===homePage));
+    });
+  }
+  function goPage(i,smooth){
+    setPage(i);
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    pager.scrollTo({left:homePage*pager.clientWidth,behavior:(smooth&&!reduce)?'smooth':'auto'});
+  }
+  goPage(homePage,false);
+  var ticking=false;
+  pager.addEventListener('scroll',function(){
+    if(ticking)return; ticking=true;
+    requestAnimationFrame(function(){
+      ticking=false;
+      if(pager.clientWidth)setPage(Math.round(pager.scrollLeft/pager.clientWidth));
+    });
+  },{passive:true});
+  tabs.forEach(function(el){
+    el.addEventListener('click',function(){goPage(Number(el.getAttribute('data-page')),true);});
+  });
+  window.onresize=function(){
+    var p=document.getElementById('pager');
+    if(p)p.scrollLeft=homePage*p.clientWidth;
+  };
+  ensureHomePacks();
+  app.querySelectorAll('[data-brand]').forEach(function(el){
+    /* finger down: start loading this brand's voice at once, so the
+       click a moment later plays it immediately */
+    el.addEventListener('pointerdown',function(){
+      var f=findBrand(el.getAttribute('data-brand'));
+      if(f)primeVoice(brandVoiceClips(f.brand));
+    },{passive:true});
+    el.addEventListener('click',function(){
+      var id=el.getAttribute('data-brand'),f=findBrand(id);
+      if(f)speakBrand(f.brand);
+      location.hash='#/'+id;
+    });
+  });
+}
+function renderBrand(id){
+  var f=findBrand(id); if(!f){renderHome();return;}
+  var sec=f.sec,b=f.brand;
+  var h='<div class="brand-sticky"><div class="topbar"><button class="back" id="backHome">← 回品牌列表</button></div>'
+    +'<div class="brand-hero"><span class="logo-box"><img data-logo="'+esc(b.id)+'" alt="'+esc(b.en)+' Logo"></span>'
+    +'<div><h2>'+esc(b.main)+' '+esc(b.en)+'</h2>'
+    +'<div class="meta">'+esc(sec.zh)+'・'+esc(b.country)+'・共 '+b.models.length+' 款車款</div></div></div></div>'
+    +'<div class="model-grid">';
+  b.models.forEach(function(m){
+    h+='<button class="model-card" data-model="'+esc(m.id)+'">'
+      +'<span class="ph"><img data-pack="'+esc(m.ext)+'" alt="'+esc(b.en)+' '+esc(m.name)+' 外觀"></span>'
+      +'<span class="info" style="display:block"><span class="mname">'+esc(m.name)+'</span>'
+      +'<span class="mtype" style="display:block">'+esc(m.type)+'</span></span></button>';
+  });
+  h+='</div>';
+  app.innerHTML=h;
+  applyLogos();
+  applyPack(b.id);
+  /* this brand's model voices load now, delayed until the
+     brand page opens; the brand voice playing is one small
+     in-memory clip and is never competed with */
+  loadBin(modelVoicePackUrl(b),function(){});
+  document.getElementById('backHome').addEventListener('click',function(){stopVoice();location.hash='#/';});
+  app.querySelectorAll('[data-model]').forEach(function(el){
+    el.addEventListener('pointerdown',function(){
+      var mid=el.getAttribute('data-model'),m=null;
+      b.models.forEach(function(x){if(x.id===mid)m=x;});
+      if(m)primeVoice([modelVoiceClip(b,m)]);
+    },{passive:true});
+    el.addEventListener('click',function(){
+      var mid=el.getAttribute('data-model'),m=null;
+      b.models.forEach(function(x){if(x.id===mid)m=x;});
+      if(m)speakModel(b,m);
+      location.hash='#/'+b.id+'/'+mid;
+    });
+  });
+}
+function renderModel(bid,mid){
+  var f=findBrand(bid); if(!f){renderHome();return;}
+  var b=f.brand,m=null;
+  b.models.forEach(function(x){if(x.id===mid)m=x;});
+  if(!m){renderBrand(bid);return;}
+  function fig(src,alt,label,srcUrl){
+    var s=srcUrl?'<a class="src" href="'+esc(srcUrl)+'" target="_blank" rel="noopener">圖片來源</a>':'';
+    return '<figure class="photo"><div class="ph"><img data-pack="'+esc(src)+'" alt="'+esc(alt)+'"></div>'
+      +'<figcaption>'+esc(label)+s+'</figcaption></figure>';
+  }
+  app.innerHTML='<div class="topbar">'
+    +'<button class="back" id="backBrand">← 回'+esc(b.main)+'車款</button>'
+    +'<button class="back" id="backHome2">回品牌列表</button></div>'
+    +'<div class="detail-head"><h2>'+esc(b.main)+' '+esc(m.name)
+    +'<span class="chip">'+esc(m.type)+'</span></h2>'
+    +'<div class="meta">'+esc(b.en)+' '+esc(m.name)+'・'+esc(b.country)+'</div></div>'
+    +'<div class="photos">'
+    +fig(m.ext,b.en+' '+m.name+' 外觀','外觀',m.extSrc)
+    +(m.int?fig(m.int,b.en+' '+m.name+' 內裝儀表板與主控台（左駕）','內裝・儀表板與主控台（左駕）',m.intSrc)
+      :'<figure class="photo"><div class="ph no-int">此車款只在右駕市場販售，<br>沒有左駕版本，內裝照片從略。</div>'
+       +'<figcaption>內裝・儀表板與主控台</figcaption></figure>')
+    +'</div>';
+  applyPack(b.id);
+  document.getElementById('backBrand').addEventListener('click',function(){stopVoice();location.hash='#/'+b.id;});
+  document.getElementById('backHome2').addEventListener('click',function(){stopVoice();location.hash='#/';});
+}
+function route(){
+  var parts=(location.hash||'#/').replace(/^#\/?/,'').split('/').filter(Boolean);
+  if(parts.length===0)renderHome();
+  else if(parts.length===1)renderBrand(parts[0]);
+  else renderModel(parts[0],parts[1]);
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+route();
+</script>
+<script>
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
