@@ -2,7 +2,7 @@
    策略：network-first（有網路一定拿最新版，不會卡舊版），
    離線時才用快取。語音與圖片都在 .bin 包裡以 blob URL 播放/顯示，
    不經 Range 請求；包檔走一般 GET，順手快取讓重訪更快。 */
-var CACHE = 'car-encyclopedia-shell-v1';
+var CACHE = 'car-encyclopedia-shell-v2';
 var SHELL = [
   './',
   './index.html',
